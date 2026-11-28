@@ -1,0 +1,63 @@
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
+
+type ProfileRow = {
+  id: string;
+  full_name: string | null;
+  primary_role: string | null;
+  commitment: string | null;
+  proof_of_work: string | null;
+  core_skills: string[] | string | null;
+  calendar_link: string | null;
+  contact_info: string | null;
+};
+
+type IntroRequestRow = {
+  id: string;
+  sender_id: string;
+  receiver_id: string;
+  pitch: string;
+  status: string;
+};
+
+type Database = {
+  public: {
+    Tables: {
+      profiles: {
+        Row: ProfileRow;
+        Insert: ProfileRow;
+        Update: Partial<ProfileRow>;
+        Relationships: [];
+      };
+      intro_requests: {
+        Row: IntroRequestRow;
+        Insert: Omit<IntroRequestRow, "id">;
+        Update: Partial<IntroRequestRow>;
+        Relationships: [];
+      };
+    };
+    Views: Record<string, never>;
+    Functions: Record<string, never>;
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};
+
+let supabase: SupabaseClient<Database> | undefined;
+
+export function createSupabaseBrowserClient() {
+  if (supabase) {
+    return supabase;
+  }
+
+  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const anonKey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!url || !anonKey) {
+    throw new Error(
+      "Supabase is not configured. Set NEXT_PUBLIC_SUPABASE_URL and NEXT_PUBLIC_SUPABASE_ANON_KEY.",
+    );
+  }
+
+  supabase = createClient<Database>(url, anonKey);
+  return supabase;
+}
