@@ -194,10 +194,10 @@ export default function OnboardingPage() {
           id: user.id,
           full_name: profile.fullName.trim(),
           primary_role: profile.primaryRole,
-          commitment: profile.commitment,
-          proof_of_work: profile.proofOfWork.trim(),
-          core_skills: profile.coreSkills.trim(),
-          calendar_link: profile.contactLink.trim(),
+          commitment: profile.commitment.trim() || null,
+          proof_of_work: profile.proofOfWork.trim() || null,
+          core_skills: profile.coreSkills.trim() || null,
+          calendar_link: profile.contactLink.trim() || null,
           contact_info: null,
         },
         { onConflict: "id" },
@@ -430,7 +430,6 @@ export default function OnboardingPage() {
                       onChange={(event) =>
                         updateProfile("commitment", event.target.value)
                       }
-                      required
                       className={selectClassName}
                     >
                       <option value="" disabled>
@@ -450,12 +449,11 @@ export default function OnboardingPage() {
                   </label>
                   <input
                     id="proof-of-work"
-                    type="url"
+                    type="text"
                     value={profile.proofOfWork}
                     onChange={(event) =>
                       updateProfile("proofOfWork", event.target.value)
                     }
-                    required
                     className={inputClassName}
                     placeholder="https://github.com/you"
                   />
@@ -474,7 +472,6 @@ export default function OnboardingPage() {
                     onChange={(event) =>
                       updateProfile("coreSkills", event.target.value)
                     }
-                    required
                     maxLength={2000}
                     rows={4}
                     placeholder="Your strengths, skills, and the kind of co-founder or opportunity you’re looking for."
@@ -488,12 +485,11 @@ export default function OnboardingPage() {
                   </label>
                   <input
                     id="contact-link"
-                    type="url"
+                    type="text"
                     value={profile.contactLink}
                     onChange={(event) =>
                       updateProfile("contactLink", event.target.value)
                     }
-                    required
                     className={inputClassName}
                     placeholder="https://calendly.com/you"
                   />

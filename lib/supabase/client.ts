@@ -58,6 +58,7 @@ export function createSupabaseBrowserClient() {
     );
   }
 
-  supabase = createClient<Database>(url, anonKey);
+  const projectUrl = url.replace(/\/rest\/v1\/?$/, "");
+  supabase = createClient<Database>(projectUrl, anonKey);
   return supabase;
 }
