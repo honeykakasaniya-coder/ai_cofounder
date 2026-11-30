@@ -11,7 +11,6 @@ import {
   LockKeyhole,
   Sparkles,
 } from "lucide-react";
-import { Textarea } from "@/components/ui/textarea";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 type ProfileForm = {
@@ -19,16 +18,28 @@ type ProfileForm = {
   primaryRole: string;
   commitment: string;
   proofOfWork: string;
-  coreSkills: string;
+  coreSkills: string[];
   contactLink: string;
 };
+
+const coreSkillOptions = [
+  "AI / ML",
+  "Full-Stack Dev",
+  "Product Design",
+  "Marketing & Growth",
+  "Sales",
+  "Operations",
+  "Fundraising",
+  "Looking for Tech Co-founder",
+  "Looking for Business Co-founder",
+];
 
 const emptyProfile: ProfileForm = {
   fullName: "",
   primaryRole: "",
   commitment: "",
   proofOfWork: "",
-  coreSkills: "",
+  coreSkills: [],
   contactLink: "",
 };
 
@@ -42,6 +53,11 @@ const selectClassName =
   "h-11 w-full appearance-none rounded-xl border border-zinc-700 bg-zinc-950/70 px-3.5 text-sm text-white outline-none transition-colors focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20";
 
 const labelClassName = "mb-2 block text-sm font-medium text-zinc-200";
+
+function getProfileSkills(skills: string[] | string | null) {
+  const values = Array.isArray(skills) ? skills : skills?.split(",") ?? [];
+  return values.map((skill) => skill.trim()).filter(Boolean);
+}
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -91,9 +107,7 @@ export default function OnboardingPage() {
                 primaryRole: data.primary_role ?? "",
                 commitment: data.commitment ?? "",
                 proofOfWork: data.proof_of_work ?? "",
-                coreSkills: Array.isArray(data.core_skills)
-                  ? data.core_skills.join(", ")
-                  : data.core_skills ?? "",
+                coreSkills: getProfileSkills(data.core_skills),
                 contactLink: data.calendar_link ?? data.contact_info ?? "",
               });
             }
@@ -161,9 +175,7 @@ export default function OnboardingPage() {
           primaryRole: data.primary_role ?? "",
           commitment: data.commitment ?? "",
           proofOfWork: data.proof_of_work ?? "",
-          coreSkills: Array.isArray(data.core_skills)
-            ? data.core_skills.join(", ")
-            : data.core_skills ?? "",
+          coreSkills: getProfileSkills(data.core_skills),
           contactLink: data.calendar_link ?? data.contact_info ?? "",
         });
       }
@@ -196,7 +208,7 @@ export default function OnboardingPage() {
           primary_role: profile.primaryRole,
           commitment: profile.commitment.trim() || null,
           proof_of_work: profile.proofOfWork.trim() || null,
-          core_skills: profile.coreSkills.trim() || null,
+          core_skills: profile.coreSkills.length ? profile.coreSkills : null,
           calendar_link: profile.contactLink.trim() || null,
           contact_info: null,
         },
@@ -219,11 +231,20 @@ export default function OnboardingPage() {
     }
   }
 
-  function updateProfile<K extends keyof ProfileForm>(
+  function updateProfile<K extends keyof Omit<ProfileForm, "coreSkills">>(
     key: K,
     value: ProfileForm[K],
   ) {
     setProfile((current) => ({ ...current, [key]: value }));
+  }
+
+  function toggleCoreSkill(skill: string) {
+    setProfile((current) => ({
+      ...current,
+      coreSkills: current.coreSkills.includes(skill)
+        ? current.coreSkills.filter((selected) => selected !== skill)
+        : [...current.coreSkills, skill],
+    }));
   }
 
   return (
@@ -445,7 +466,7 @@ export default function OnboardingPage() {
 
                 <div>
                   <label htmlFor="proof-of-work" className={labelClassName}>
-                    Proof of work
+                    Proof of work (optional)
                   </label>
                   <input
                     id="proof-of-work"
@@ -463,44 +484,33 @@ export default function OnboardingPage() {
                 </div>
 
                 <div>
-                  <label htmlFor="core-skills" className={labelClassName}>
+                  <p id="core-skills-label" className={labelClassName}>
                     Core skills &amp; what you&apos;re looking for
-                  </label>
-                  <Textarea
-                    id="core-skills"
-                    value={profile.coreSkills}
-                    onChange={(event) =>
-                      updateProfile("coreSkills", event.target.value)
-                    }
-                    maxLength={2000}
-                    rows={4}
-                    placeholder="Your strengths, skills, and the kind of co-founder or opportunity you’re looking for."
-                    className="min-h-28 resize-y rounded-xl border-zinc-700 bg-zinc-950/70 text-sm leading-6 text-white placeholder:text-zinc-600 focus-visible:border-zinc-500 focus-visible:ring-zinc-500/30"
-                  />
-                </div>
-
-                <div>
-                  <label htmlFor="contact-link" className={labelClassName}>
-                    Calendar or contact link
-                  </label>
-                  <input
-                    id="contact-link"
-                    type="text"
-                    value={profile.contactLink}
-                    onChange={(event) =>
-                      updateProfile("contactLink", event.target.value)
-                    }
-                    className={inputClassName}
-                    placeholder="https://calendly.com/you"
-                  />
-                  <p className="mt-2 flex items-start gap-2 text-xs leading-5 text-zinc-500">
-                    <LockKeyhole
-                      aria-hidden="true"
-                      className="mt-0.5 h-3.5 w-3.5 shrink-0"
-                    />
-                    Calendly, LinkedIn, or WhatsApp. Kept private until an
-                    introduction is accepted.
                   </p>
+                  <div
+                    role="group"
+                    aria-labelledby="core-skills-label"
+                    className="flex flex-wrap gap-2"
+                  >
+                    {coreSkillOptions.map((skill) => {
+                      const selected = profile.coreSkills.includes(skill);
+                      return (
+                        <button
+                          key={skill}
+                          type="button"
+                          aria-pressed={selected}
+                          onClick={() => toggleCoreSkill(skill)}
+                          className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
+                            selected
+                              ? "border-white bg-white text-zinc-950"
+                              : "border-zinc-700 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 hover:text-white"
+                          }`}
+                        >
+                          {skill}
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
                 {formError && (

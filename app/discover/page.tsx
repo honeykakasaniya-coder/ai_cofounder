@@ -114,6 +114,7 @@ export default function DiscoverPage() {
   const [ownProfile, setOwnProfile] = useState<Profile | null>(null);
   const [currentUserId, setCurrentUserId] = useState<string | null>(null);
   const [needsSignIn, setNeedsSignIn] = useState(false);
+  const [needsProfile, setNeedsProfile] = useState(false);
   const [loading, setLoading] = useState(true);
   const [pageError, setPageError] = useState<string | null>(null);
   const [selectedFounder, setSelectedFounder] = useState<Profile | null>(null);
@@ -166,14 +167,13 @@ export default function DiscoverPage() {
         if (ownProfileResult.error) {
           throw ownProfileResult.error;
         }
-        if (!ownProfileResult.data) {
-          throw new Error(
-            "Your founder profile is missing. Complete your profile before discovering matches.",
-          );
-        }
-
         if (active) {
           setCurrentUserId(user.id);
+          if (!ownProfileResult.data) {
+            setNeedsProfile(true);
+            return;
+          }
+
           setOwnProfile(ownProfileResult.data);
           setFounders(foundersResult.data ?? []);
         }
@@ -320,6 +320,18 @@ export default function DiscoverPage() {
                 Sign in
               </Link>
             )}
+          </div>
+        ) : needsProfile ? (
+          <div className="rounded-2xl border border-zinc-800 bg-[#111113] px-6 py-12 text-center">
+            <p className="text-base font-medium text-white">
+              Complete your founder profile to discover matches.
+            </p>
+            <Link
+              href="/onboarding"
+              className="mt-5 inline-flex rounded-full bg-white px-5 py-2.5 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
+            >
+              Complete your profile
+            </Link>
           </div>
         ) : founders.length === 0 ? (
           <div className="rounded-2xl border border-zinc-800 bg-[#111113] px-6 py-16 text-center">
