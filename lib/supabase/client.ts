@@ -19,6 +19,22 @@ type IntroRequestRow = {
   status: string;
 };
 
+export type StorePlatform =
+  | "Shopify"
+  | "WooCommerce"
+  | "Amazon"
+  | "Demo Store";
+
+type StoreRow = {
+  id: string;
+  user_id: string;
+  store_name: string;
+  platform: StorePlatform;
+  store_url: string | null;
+  api_token: string | null;
+  created_at: string;
+};
+
 type Database = {
   public: {
     Tables: {
@@ -32,6 +48,15 @@ type Database = {
         Row: IntroRequestRow;
         Insert: Omit<IntroRequestRow, "id">;
         Update: Partial<IntroRequestRow>;
+        Relationships: [];
+      };
+      stores: {
+        Row: StoreRow;
+        Insert: Omit<StoreRow, "id" | "created_at"> & {
+          id?: string;
+          created_at?: string;
+        };
+        Update: Partial<StoreRow>;
         Relationships: [];
       };
     };

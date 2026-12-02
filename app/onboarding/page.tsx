@@ -13,56 +13,34 @@ import {
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
-type ProfileForm = {
-  fullName: string;
-  primaryRole: string;
-  commitment: string;
-  proofOfWork: string;
-  coreSkills: string[];
-  contactLink: string;
+const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
+type StorePlatform = (typeof platforms)[number];
+
+type StoreForm = {
+  storeName: string;
+  platform: StorePlatform;
+  storeUrl: string;
+  apiToken: string;
 };
 
-const coreSkillOptions = [
-  "AI / ML",
-  "Full-Stack Dev",
-  "Product Design",
-  "Marketing & Growth",
-  "Sales",
-  "Operations",
-  "Fundraising",
-  "Looking for Tech Co-founder",
-  "Looking for Business Co-founder",
-];
-
-const emptyProfile: ProfileForm = {
-  fullName: "",
-  primaryRole: "",
-  commitment: "",
-  proofOfWork: "",
-  coreSkills: [],
-  contactLink: "",
+const emptyStore: StoreForm = {
+  storeName: "",
+  platform: "Demo Store",
+  storeUrl: "",
+  apiToken: "",
 };
-
-const profileFields =
-  "id, full_name, primary_role, commitment, proof_of_work, core_skills, calendar_link, contact_info";
 
 const inputClassName =
   "h-11 w-full rounded-xl border border-zinc-700 bg-zinc-950/70 px-3.5 text-sm text-white outline-none transition-colors placeholder:text-zinc-600 focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20";
-
 const selectClassName =
   "h-11 w-full appearance-none rounded-xl border border-zinc-700 bg-zinc-950/70 px-3.5 text-sm text-white outline-none transition-colors focus:border-zinc-500 focus:ring-2 focus:ring-zinc-500/20";
-
 const labelClassName = "mb-2 block text-sm font-medium text-zinc-200";
-
-function getProfileSkills(skills: string[] | string | null) {
-  const values = Array.isArray(skills) ? skills : skills?.split(",") ?? [];
-  return values.map((skill) => skill.trim()).filter(Boolean);
-}
 
 export default function OnboardingPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
-  const [profile, setProfile] = useState<ProfileForm>(emptyProfile);
+  const [store, setStore] = useState<StoreForm>(emptyStore);
+  const [hasExistingStore, setHasExistingStore] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSignUp, setIsSignUp] = useState(true);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -89,26 +67,25 @@ export default function OnboardingPage() {
         }
 
         if (currentUser) {
-          const { data, error: profileError } = await supabase
-            .from("profiles")
-            .select(profileFields)
-            .eq("id", currentUser.id)
+          const { data, error: storeError } = await supabase
+            .from("stores")
+            .select("id, store_name, platform, store_url")
+            .eq("user_id", currentUser.id)
             .maybeSingle();
 
-          if (profileError) {
-            throw profileError;
+          if (storeError) {
+            throw storeError;
           }
 
           if (active) {
             setUser(currentUser);
             if (data) {
-              setProfile({
-                fullName: data.full_name ?? "",
-                primaryRole: data.primary_role ?? "",
-                commitment: data.commitment ?? "",
-                proofOfWork: data.proof_of_work ?? "",
-                coreSkills: getProfileSkills(data.core_skills),
-                contactLink: data.calendar_link ?? data.contact_info ?? "",
+              setHasExistingStore(true);
+              setStore({
+                storeName: data.store_name,
+                platform: data.platform,
+                storeUrl: data.store_url ?? "",
+                apiToken: "",
               });
             }
           }
@@ -152,33 +129,32 @@ export default function OnboardingPage() {
 
       if (!result.data.session || !result.data.user) {
         setNotice(
-          "Check your email for a confirmation link. Once confirmed, sign in to continue.",
+          "Check your email for a confirmation link. Once confirmed, sign in to connect your store.",
         );
         setIsSignUp(false);
         return;
       }
 
-      setUser(result.data.user);
-      const { data, error } = await supabase
-        .from("profiles")
-        .select(profileFields)
-        .eq("id", result.data.user.id)
+      const { data, error: storeError } = await supabase
+        .from("stores")
+        .select("id, store_name, platform, store_url")
+        .eq("user_id", result.data.user.id)
         .maybeSingle();
-
-      if (error) {
-        throw error;
+      if (storeError) {
+        throw storeError;
       }
 
+      setUser(result.data.user);
       if (data) {
-        setProfile({
-          fullName: data.full_name ?? "",
-          primaryRole: data.primary_role ?? "",
-          commitment: data.commitment ?? "",
-          proofOfWork: data.proof_of_work ?? "",
-          coreSkills: getProfileSkills(data.core_skills),
-          contactLink: data.calendar_link ?? data.contact_info ?? "",
+        setHasExistingStore(true);
+        setStore({
+          storeName: data.store_name,
+          platform: data.platform,
+          storeUrl: data.store_url ?? "",
+          apiToken: "",
         });
       }
+      setAuthError(null);
     } catch (error) {
       setAuthError(
         error instanceof Error
@@ -190,7 +166,7 @@ export default function OnboardingPage() {
     }
   }
 
-  async function handleProfileSave(event: FormEvent<HTMLFormElement>) {
+  async function handleStoreSave(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) {
       return;
@@ -201,50 +177,43 @@ export default function OnboardingPage() {
 
     try {
       const supabase = createSupabaseBrowserClient();
-      const { error } = await supabase.from("profiles").upsert(
-        {
-          id: user.id,
-          full_name: profile.fullName.trim(),
-          primary_role: profile.primaryRole,
-          commitment: profile.commitment.trim() || null,
-          proof_of_work: profile.proofOfWork.trim() || null,
-          core_skills: profile.coreSkills.length ? profile.coreSkills : null,
-          calendar_link: profile.contactLink.trim() || null,
-          contact_info: null,
-        },
-        { onConflict: "id" },
-      );
+      const storeValues = {
+        store_name: store.storeName.trim(),
+        platform: store.platform,
+        store_url: store.storeUrl.trim() || null,
+      };
+      const result = hasExistingStore
+        ? await supabase
+            .from("stores")
+            .update({
+              ...storeValues,
+              ...(store.apiToken.trim()
+                ? { api_token: store.apiToken.trim() }
+                : {}),
+            })
+            .eq("user_id", user.id)
+            .select("id")
+            .single()
+        : await supabase.from("stores").insert({
+          user_id: user.id,
+          ...storeValues,
+          api_token: store.apiToken.trim() || null,
+        });
 
-      if (error) {
-        throw error;
+      if (result.error) {
+        throw result.error;
       }
 
-      router.push("/discover");
+      router.push("/dashboard");
     } catch (error) {
       setFormError(
         error instanceof Error
           ? error.message
-          : "We couldn't save your profile. Please try again.",
+          : "We couldn't save your store. Please try again.",
       );
     } finally {
       setIsSaving(false);
     }
-  }
-
-  function updateProfile<K extends keyof Omit<ProfileForm, "coreSkills">>(
-    key: K,
-    value: ProfileForm[K],
-  ) {
-    setProfile((current) => ({ ...current, [key]: value }));
-  }
-
-  function toggleCoreSkill(skill: string) {
-    setProfile((current) => ({
-      ...current,
-      coreSkills: current.coreSkills.includes(skill)
-        ? current.coreSkills.filter((selected) => selected !== skill)
-        : [...current.coreSkills, skill],
-    }));
   }
 
   return (
@@ -254,10 +223,7 @@ export default function OnboardingPage() {
           aria-label="Main navigation"
           className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6"
         >
-          <Link
-            href="/"
-            className="text-lg font-bold tracking-tight text-white"
-          >
+          <Link href="/" className="text-lg font-bold tracking-tight text-white">
             CoFounder<span className="text-zinc-500">.ai</span>
           </Link>
           <Link
@@ -274,15 +240,15 @@ export default function OnboardingPage() {
         <div className="mx-auto max-w-2xl">
           <div className="mb-7 inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-[#111113] px-3 py-1.5 text-xs font-medium text-zinc-300">
             <Sparkles aria-hidden="true" className="h-3.5 w-3.5" />
-            A more intentional way to build
+            Your AI operations partner
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            {user ? "Your founder profile" : "Find your co-founder."}
+            {user ? "Connect your store." : "Let’s get your store connected."}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
             {user
-              ? "Give the community a clear picture of what you bring and who you hope to build with."
-              : "Create your account, then share what you bring to the table."}
+              ? "Give your AI co-founder a home base. Your credentials are saved to your private Supabase store record."
+              : "Create an account or sign in, then connect a store to bring sales, marketing, and operations into one command center."}
           </p>
 
           {isLoading ? (
@@ -303,8 +269,8 @@ export default function OnboardingPage() {
               </h2>
               <p className="mt-2 text-sm leading-6 text-zinc-500">
                 {isSignUp
-                  ? "Sign up with your email to start your founder profile."
-                  : "Sign in to continue your founder profile."}
+                  ? "Sign up with your email to connect your store."
+                  : "Sign in to continue to your store dashboard."}
               </p>
 
               {notice && (
@@ -350,9 +316,7 @@ export default function OnboardingPage() {
                   <input
                     id="auth-password"
                     type="password"
-                    autoComplete={
-                      isSignUp ? "new-password" : "current-password"
-                    }
+                    autoComplete={isSignUp ? "new-password" : "current-password"}
                     minLength={6}
                     value={password}
                     onChange={(event) => setPassword(event.target.value)}
@@ -397,120 +361,111 @@ export default function OnboardingPage() {
             <section className="mt-9 rounded-2xl border border-zinc-800 bg-[#111113] p-6 sm:p-8">
               <form
                 className="space-y-5"
-                onSubmit={(event) => void handleProfileSave(event)}
+                onSubmit={(event) => void handleStoreSave(event)}
               >
                 <div>
-                  <label htmlFor="full-name" className={labelClassName}>
-                    Full name
+                  <label htmlFor="store-name" className={labelClassName}>
+                    Store name
                   </label>
                   <input
-                    id="full-name"
+                    id="store-name"
                     type="text"
-                    autoComplete="name"
-                    value={profile.fullName}
+                    value={store.storeName}
                     onChange={(event) =>
-                      updateProfile("fullName", event.target.value)
+                      setStore((current) => ({
+                        ...current,
+                        storeName: event.target.value,
+                      }))
                     }
-                    required
+                    autoComplete="organization"
                     maxLength={120}
+                    required
                     className={inputClassName}
-                    placeholder="How should founders address you?"
+                    placeholder="e.g. Northstar Goods"
                   />
                 </div>
 
                 <div className="grid gap-5 sm:grid-cols-2">
                   <div>
-                    <label htmlFor="primary-role" className={labelClassName}>
-                      Primary role
+                    <label htmlFor="store-platform" className={labelClassName}>
+                      Platform
                     </label>
                     <select
-                      id="primary-role"
-                      value={profile.primaryRole}
+                      id="store-platform"
+                      value={store.platform}
                       onChange={(event) =>
-                        updateProfile("primaryRole", event.target.value)
+                        setStore((current) => ({
+                          ...current,
+                          platform: event.target.value as StorePlatform,
+                          apiToken: "",
+                        }))
                       }
-                      required
                       className={selectClassName}
                     >
-                      <option value="" disabled>
-                        Choose your role
-                      </option>
-                      <option value="AI/ML Engineer">AI/ML Engineer</option>
-                      <option value="Full-Stack Dev">Full-Stack Dev</option>
-                      <option value="Growth/Sales">Growth/Sales</option>
-                      <option value="Product">Product</option>
+                      {platforms.map((platform) => (
+                        <option key={platform} value={platform}>
+                          {platform}
+                        </option>
+                      ))}
                     </select>
                   </div>
                   <div>
-                    <label htmlFor="commitment" className={labelClassName}>
-                      Commitment
+                    <label htmlFor="store-url" className={labelClassName}>
+                      Store URL
                     </label>
-                    <select
-                      id="commitment"
-                      value={profile.commitment}
+                    <input
+                      id="store-url"
+                      type="url"
+                      value={store.storeUrl}
                       onChange={(event) =>
-                        updateProfile("commitment", event.target.value)
+                        setStore((current) => ({
+                          ...current,
+                          storeUrl: event.target.value,
+                        }))
                       }
-                      className={selectClassName}
-                    >
-                      <option value="" disabled>
-                        Choose your commitment
-                      </option>
-                      <option value="Full-Time Ready">Full-Time Ready</option>
-                      <option value="Nights & Weekends">
-                        Nights &amp; Weekends
-                      </option>
-                    </select>
+                      required={
+                        store.platform !== "Demo Store" && !hasExistingStore
+                      }
+                      className={inputClassName}
+                      placeholder="https://your-store.com"
+                    />
                   </div>
                 </div>
 
                 <div>
-                  <label htmlFor="proof-of-work" className={labelClassName}>
-                    Proof of work (optional)
+                  <label htmlFor="api-token" className={labelClassName}>
+                    API token{" "}
+                    {store.platform === "Demo Store" && (
+                      <span className="font-normal text-zinc-500">
+                        (optional for demo)
+                      </span>
+                    )}
                   </label>
                   <input
-                    id="proof-of-work"
-                    type="text"
-                    value={profile.proofOfWork}
+                    id="api-token"
+                    type="password"
+                    autoComplete="new-password"
+                    value={store.apiToken}
                     onChange={(event) =>
-                      updateProfile("proofOfWork", event.target.value)
+                      setStore((current) => ({
+                        ...current,
+                        apiToken: event.target.value,
+                      }))
                     }
+                    required={store.platform !== "Demo Store"}
                     className={inputClassName}
-                    placeholder="https://github.com/you"
+                    placeholder={
+                      store.platform === "Demo Store"
+                        ? "No token needed for demo data"
+                        : hasExistingStore
+                          ? "Leave blank to keep the saved token"
+                          : "Paste a read-only API token"
+                    }
                   />
                   <p className="mt-2 text-xs leading-5 text-zinc-500">
-                    Link a GitHub, portfolio, or live product.
+                    Use a read-only token. It is never sent to the AI assistant
+                    or exposed on the dashboard.
                   </p>
-                </div>
-
-                <div>
-                  <p id="core-skills-label" className={labelClassName}>
-                    Core skills &amp; what you&apos;re looking for
-                  </p>
-                  <div
-                    role="group"
-                    aria-labelledby="core-skills-label"
-                    className="flex flex-wrap gap-2"
-                  >
-                    {coreSkillOptions.map((skill) => {
-                      const selected = profile.coreSkills.includes(skill);
-                      return (
-                        <button
-                          key={skill}
-                          type="button"
-                          aria-pressed={selected}
-                          onClick={() => toggleCoreSkill(skill)}
-                          className={`rounded-full border px-3 py-2 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white ${
-                            selected
-                              ? "border-white bg-white text-zinc-950"
-                              : "border-zinc-700 bg-zinc-950/70 text-zinc-300 hover:border-zinc-500 hover:text-white"
-                          }`}
-                        >
-                          {skill}
-                        </button>
-                      );
-                    })}
-                  </div>
                 </div>
 
                 {formError && (
@@ -535,15 +490,15 @@ export default function OnboardingPage() {
                   ) : (
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   )}
-                  Save profile and discover founders
+                  Connect store and open dashboard
                 </button>
               </form>
             </section>
           )}
 
           <p className="mt-6 text-center text-xs leading-5 text-zinc-600">
-            Your profile helps us find thoughtful, complementary founder
-            matches.
+            Your store data stays associated with your account and under your
+            control.
           </p>
         </div>
       </main>
