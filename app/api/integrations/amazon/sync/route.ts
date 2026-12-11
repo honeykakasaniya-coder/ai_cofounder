@@ -1,88 +1,95 @@
 ﻿import { NextResponse } from 'next/server';
+import { createClient } from '@supabase/supabase-js';
 
-const COFOUNDER_PROMPT = `
-You are an expert e-commerce AI Co-Founder helping a store owner grow their business.
-Analyze the store data provided below and return ONLY a valid JSON object:
-{
-  "suggestions": [
-    {
-      "title": "Short action headline",
-      "impact": "Expected business benefit",
-      "reason": "1-sentence explanation based on their store numbers",
-      "actionType": "PRICING | MARKETING | INVENTORY | LISTING"
-    }
-  ],
-  "reply": "Direct, practical co-founder advice answering the owner's message"
-}
-`;
+const supabaseAdmin = createClient(
+  process.env.NEXT_PUBLIC_SUPABASE_URL!,
+  process.env.SUPABASE_SERVICE_ROLE_KEY!
+);
 
-async function callGeminiWithFallback(promptText: string) {
-  const apiKey = process.env.GEMINI_API_KEY || '';
-  const models = ['gemini-2.5-flash', 'gemini-2.0-flash'];
-  const baseUrl = 'https://googleapis.com';
+async function getAmazonAccessToken(refreshToken: string) {
+  const res = await fetch('https://amazon.com', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+    body: new URLSearchParams({
+      grant_type: 'refresh_token',
+      refresh_token: refreshToken,
+      client_id: process.env.AMAZON_LWA_CLIENT_ID!,
+      client_secret: process.env.AMAZON_LWA_CLIENT_SECRET!,
+    }),
+  });
 
-  for (const model of models) {
-    try {
-      const endpoint = baseUrl + model + ':generateContent?key=' + apiKey;
-      const res = await fetch(endpoint, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: promptText }] }],
-          generationConfig: {
-            temperature: 0.7,
-            maxOutputTokens: 2048,
-            responseMimeType: 'application/json',
-          },
-        }),
-      });
-
-      if (res.ok) {
-        const data = await res.json();
-        const text = data?.candidates?.[0]?.content?.parts?.[0]?.text;
-        if (text) return JSON.parse(text);
-      }
-    } catch (e) {
-      console.warn('Model failed, trying fallback...');
-    }
+  if (!res.ok) {
+    throw new Error(`LWA Token Error: ${await res.text()}`);
   }
-  return null;
+  const data = await res.json();
+  return data.access_token as string;
 }
 
 export async function POST(request: Request) {
   try {
-    const body = await request.json();
-    const { storeName, platform, metrics, userMessage } = body;
+    const { storeId } = await request.json();
 
-    const fullPrompt = `${COFOUNDER_PROMPT}
+    const { data: store, error: storeError } = await supabaseAdmin
+      .from('stores')
+      .select('*')
+      .eq('id', storeId)
+      .single();
 
-Store Name: ${storeName || 'My Store'}
-Platform: ${platform || 'Online Store'}
-Live Metrics: ${JSON.stringify(metrics || { grossSales: 0, totalOrders: 0 })}
-Owner Question: ${userMessage || 'Give me 3 actionable growth suggestions for this week.'}
-`;
-
-    const aiResponse = await callGeminiWithFallback(fullPrompt);
-
-    if (!aiResponse) {
-      return NextResponse.json({
-        suggestions: [
-          {
-            title: 'AI servers are temporarily busy',
-            impact: 'Retry in a few seconds',
-            reason: 'Google Gemini is experiencing high demand. Click Refresh to try again.',
-            actionType: 'LISTING',
-          },
-        ],
-        reply: 'AI servers are temporarily busy—please click Refresh or send your message again.',
-      });
+    if (storeError || !store?.amazon_refresh_token) {
+      return NextResponse.json(
+        { error: 'Amazon refresh token not found. Please reconnect your Amazon store.' },
+        { status: 400 }
+      );
     }
 
-    return NextResponse.json(aiResponse);
-  } catch (error) {
+    const accessToken = await getAmazonAccessToken(store.amazon_refresh_token);
+
+    // Fetch last 7 days of orders (India Marketplace ID: A21TJRUUN4KGV, EU/IN Endpoint)
+    const createdAfter = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
+    const marketplaceId = process.env.AMAZON_MARKETPLACE_ID || 'A21TJRUUN4KGV';
+    const spApiBase = process.env.AMAZON_SP_API_URL || 'https://amazon.com';
+
+    const ordersRes = await fetch(
+      `${spApiBase}/orders/v0/orders?MarketplaceIds=${marketplaceId}&CreatedAfter=${encodeURIComponent(createdAfter)}`,
+      {
+        headers: {
+          'x-amz-access-token': accessToken,
+          'Content-Type': 'application/json',
+        },
+      }
+    );
+
+    if (!ordersRes.ok) {
+      throw new Error(`SP-API Orders Error: ${await ordersRes.text()}`);
+    }
+
+    const ordersData = await ordersRes.json();
+    const orders = ordersData?.payload?.Orders || [];
+
+    const totalOrders = orders.length;
+    const grossSales = orders.reduce((sum: number, order: any) => {
+      const amount = parseFloat(order?.OrderTotal?.Amount || '0');
+      return sum + (isNaN(amount) ? 0 : amount);
+    }, 0);
+
+    await supabaseAdmin
+      .from('stores')
+      .update({
+        gross_sales: grossSales,
+        total_orders: totalOrders,
+        last_synced_at: new Date().toISOString(),
+      })
+      .eq('id', storeId);
+
+    return NextResponse.json({
+      success: true,
+      metrics: { grossSales, totalOrders },
+    });
+  } catch (error: any) {
+    console.error('Amazon Sync Error:', error);
     return NextResponse.json(
-      { suggestions: [], reply: 'Something went wrong analyzing your store.' },
-      { status: 200 }
+      { error: error.message || 'Failed to sync Amazon store data' },
+      { status: 500 }
     );
   }
 }
