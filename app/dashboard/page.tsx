@@ -24,6 +24,7 @@ import {
   LoaderCircle,
   Mic,
   MicOff,
+  RefreshCw,
   Send,
   Settings2,
   ShoppingBag,
@@ -36,6 +37,7 @@ import {
   createSupabaseBrowserClient,
   type StorePlatform,
 } from "@/lib/supabase/client";
+import ConnectAmazonButton from "@/components/ConnectAmazonButton";
 
 type Store = {
   name: string;
@@ -150,6 +152,37 @@ export default function DashboardPage() {
   const [store, setStore] = useState<Store | null>(null);
   const [loadingStore, setLoadingStore] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
+  const [integration, setIntegration] = useState<{
+    is_connected: boolean;
+    gross_sales: number;
+    orders_count: number;
+    conversion_rate: number;
+    marketing_roas: number;
+    last_synced_at: string | null;
+  } | null>(null);
+  const [syncing, setSyncing] = useState(false);
+
+  const syncAmazonStore = async () => {
+    setSyncing(true);
+    try {
+      const res = await fetch("/api/integrations/amazon/sync", { method: "POST" });
+      if (res.ok) {
+        const supabase = createSupabaseBrowserClient();
+        const { data: { user } } = await supabase.auth.getUser();
+        if (user) {
+          const { data: updated } = await supabase
+            .from("store_integrations")
+            .select("*")
+            .eq("user_id", user.id)
+            .eq("platform", "amazon")
+            .maybeSingle();
+          if (updated) setIntegration(updated);
+        }
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -299,6 +332,15 @@ export default function DashboardPage() {
             url: data.store_url,
           };
           setStore(connectedStore);
+          const { data: intData } = await supabase
+            .from("store_integrations")
+            .select("*")
+            .eq("user_id", user.id)
+            .eq("platform", "amazon")
+            .maybeSingle();
+          if (intData) {
+            setIntegration(intData);
+          }
           void analyzeStore(connectedStore);
         }
       } catch (error) {
@@ -476,31 +518,57 @@ export default function DashboardPage() {
     );
   }
 
+  const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
+
   const metricCards = [
     {
       label: "Gross sales",
-      value: demoMode ? demoMetrics.revenue : "—",
-      change: demoMode ? "+12.8%" : "Live data unavailable",
+      value: demoMode
+        ? demoMetrics.revenue
+        : isLiveAmazon
+          ? `₹${Number(integration?.gross_sales || 0).toLocaleString()}`
+          : "—",
+      change: demoMode
+        ? "+12.8%"
+        : isLiveAmazon
+          ? "Last 7 days · Amazon"
+          : "Live data unavailable",
       positive: true,
       icon: BarChart3,
     },
     {
       label: "Orders",
-      value: demoMode ? demoMetrics.orders : "—",
-      change: demoMode ? "+8.2%" : "Connect platform analytics",
+      value: demoMode
+        ? demoMetrics.orders
+        : isLiveAmazon
+          ? String(integration?.orders_count ?? 0)
+          : "—",
+      change: demoMode
+        ? "+8.2%"
+        : isLiveAmazon
+          ? "Last 7 days · Amazon"
+          : "Connect platform analytics",
       positive: true,
       icon: ShoppingBag,
     },
     {
       label: "Conversion rate",
-      value: demoMode ? demoMetrics.conversion : "—",
+      value: demoMode
+        ? demoMetrics.conversion
+        : isLiveAmazon && integration?.conversion_rate
+          ? `${integration.conversion_rate}%`
+          : "—",
       change: demoMode ? "+0.4%" : "Connect platform analytics",
       positive: true,
       icon: TrendingUp,
     },
     {
       label: "Marketing ROAS",
-      value: demoMode ? demoMetrics.roas : "—",
+      value: demoMode
+        ? demoMetrics.roas
+        : isLiveAmazon && integration?.marketing_roas
+          ? `${integration.marketing_roas}×`
+          : "—",
       change: demoMode ? "+0.6×" : "Connect marketing analytics",
       positive: true,
       icon: ArrowUpRight,
@@ -632,6 +700,20 @@ export default function DashboardPage() {
                 Sample demo metrics
               </span>
             )}
+            {!demoMode && !isLiveAmazon && (
+            <ConnectAmazonButton />
+          )}
+
+          {isLiveAmazon && (
+            <button
+              onClick={syncAmazonStore}
+              disabled={syncing}
+              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
+              {syncing ? "Syncing Amazon..." : "Sync Amazon Data"}
+            </button>
+          )}
           </section>
 
           <section
