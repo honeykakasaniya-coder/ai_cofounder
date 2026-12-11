@@ -165,19 +165,22 @@ export default function DashboardPage() {
   const syncAmazonStore = async () => {
     setSyncing(true);
     try {
-      const res = await fetch("/api/integrations/amazon/sync", { method: "POST" });
+      const supabase = createSupabaseBrowserClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const res = await fetch("/api/integrations/amazon/sync", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
       if (res.ok) {
-        const supabase = createSupabaseBrowserClient();
-        const { data: { user } } = await supabase.auth.getUser();
-        if (user) {
-          const { data: updated } = await supabase
-            .from("store_integrations")
-            .select("*")
-            .eq("user_id", user.id)
-            .eq("platform", "amazon")
-            .maybeSingle();
-          if (updated) setIntegration(updated);
-        }
+        const { data: updated } = await supabase
+          .from("store_integrations")
+          .select("*")
+          .eq("user_id", session.user.id)
+          .eq("platform", "amazon")
+          .maybeSingle();
+        if (updated) setIntegration(updated);
       }
     } finally {
       setSyncing(false);

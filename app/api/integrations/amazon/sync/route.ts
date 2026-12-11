@@ -27,27 +27,49 @@ async function getAmazonAccessToken(refreshToken: string) {
 
 export async function POST(request: Request) {
   try {
-    const { storeId } = await request.json();
+    const authHeader = request.headers.get('Authorization') || '';
+    const token = authHeader.replace('Bearer ', '').trim();
 
-    const { data: store, error: storeError } = await supabaseAdmin
-      .from('stores')
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const {
+      data: { user },
+      error: authError,
+    } = await supabaseAdmin.auth.getUser(token);
+
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
+    }
+
+    const { data: integration, error: intError } = await supabaseAdmin
+      .from('store_integrations')
       .select('*')
-      .eq('id', storeId)
+      .eq('user_id', user.id)
+      .eq('platform', 'amazon')
       .single();
 
-    if (storeError || !store?.amazon_refresh_token) {
+    const refreshToken =
+      integration?.refresh_token || integration?.amazon_refresh_token;
+
+    if (intError || !refreshToken) {
       return NextResponse.json(
-        { error: 'Amazon refresh token not found. Please reconnect your Amazon store.' },
+        { error: 'Amazon refresh token not found in store_integrations.' },
         { status: 400 }
       );
     }
 
-    const accessToken = await getAmazonAccessToken(store.amazon_refresh_token);
+    const accessToken = await getAmazonAccessToken(refreshToken);
 
-    // Fetch last 7 days of orders (India Marketplace ID: A21TJRUUN4KGV, EU/IN Endpoint)
-    const createdAfter = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000).toISOString();
-    const marketplaceId = process.env.AMAZON_MARKETPLACE_ID || 'A21TJRUUN4KGV';
-    const spApiBase = process.env.AMAZON_SP_API_URL || 'https://amazon.com';
+    const createdAfter = new Date(
+      Date.now() - 7 * 24 * 60 * 60 * 1000
+    ).toISOString();
+    const marketplaceId =
+      process.env.AMAZON_MARKETPLACE_ID || 'A21TJRUUN4KGV';
+    const spApiBase =
+      process.env.AMAZON_SP_API_URL ||
+      'https://amazon.com';
 
     const ordersRes = await fetch(
       `${spApiBase}/orders/v0/orders?MarketplaceIds=${marketplaceId}&CreatedAfter=${encodeURIComponent(createdAfter)}`,
@@ -66,24 +88,26 @@ export async function POST(request: Request) {
     const ordersData = await ordersRes.json();
     const orders = ordersData?.payload?.Orders || [];
 
-    const totalOrders = orders.length;
+    const ordersCount = orders.length;
     const grossSales = orders.reduce((sum: number, order: any) => {
       const amount = parseFloat(order?.OrderTotal?.Amount || '0');
       return sum + (isNaN(amount) ? 0 : amount);
     }, 0);
 
     await supabaseAdmin
-      .from('stores')
+      .from('store_integrations')
       .update({
+        is_connected: true,
         gross_sales: grossSales,
-        total_orders: totalOrders,
+        orders_count: ordersCount,
         last_synced_at: new Date().toISOString(),
       })
-      .eq('id', storeId);
+      .eq('id', integration.id);
 
     return NextResponse.json({
       success: true,
-      metrics: { grossSales, totalOrders },
+      gross_sales: grossSales,
+      orders_count: ordersCount,
     });
   } catch (error: any) {
     console.error('Amazon Sync Error:', error);
