@@ -12,12 +12,13 @@ async function callGeminiWithFallback(prompt: string) {
     throw new Error("GEMINI_API_KEY is missing in Vercel environment variables.");
   }
 
-  const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const models = ["gemini-2.5-flash", "gemini-2.0-flash", "gemini-1.5-flash"];
+  let lastError = "Unknown Gemini error";
 
   for (const model of models) {
     const endpoint = new URL(
       `v1beta/models/${model}:generateContent`,
-      "https://generativelanguage.googleapis.com/"
+      "https://googleapis.com"
     );
     endpoint.searchParams.set("key", apiKey);
 
@@ -33,13 +34,15 @@ async function callGeminiWithFallback(prompt: string) {
       }),
     });
 
+    const data = await res.json();
     if (res.ok) {
-      const data = await res.json();
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
       if (text) return JSON.parse(text);
+    } else {
+      lastError = data.error?.message || `HTTP ${res.status} on ${model}`;
     }
   }
-  throw new Error("AI service temporarily busy. Please click Refresh.");
+  throw new Error(lastError);
 }
 
 export async function POST(req: Request) {
