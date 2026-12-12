@@ -68,14 +68,26 @@ export async function POST(req: Request) {
       ? `Store Platform: ${store.platform || "Amazon"}, Gross Sales: ${store.gross_sales ?? 0}, Orders: ${store.orders_count ?? 0}`
       : "No store metrics uploaded yet.";
 
-    const prompt = `You are an expert e-commerce AI Co-Founder. Based on this store data (${storeContext}), return ONLY a JSON object with a "suggestions" array of 3 actionable steps. Each item must have: "title", "impact" (High/Medium), and "description". If no metrics are uploaded yet, guide the user to upload their Amazon Business Report CSV to unlock tailored insights.`;
+    const prompt = `You are an expert e-commerce AI Co-Founder. Based on this store data (${storeContext}), return ONLY a JSON object with a "suggestions" array of 3 actionable steps.
+Each object inside "suggestions" MUST include ALL of these exact keys:
+- "id": string (e.g. "sug-1")
+- "title": string (short action headline)
+- "description": string (concise 1-2 sentence explanation)
+- "summary": string (same concise 1-2 sentence explanation)
+- "impact": "High" | "Medium"
+- "category": string (e.g. "Conversion", "Traffic", "Operations")
+- "actionLabel": string (e.g. "Review Listing")`;
 
     const result = await callGeminiWithFallback(prompt);
-    return NextResponse.json(result);
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err.message || "Could not generate suggestions." },
-      { status: 500 }
-    );
-  }
-}
+    const rawList = Array.isArray(result) ? result : result?.suggestions || [];
+    const suggestions = rawList.map((item: any, idx: number) => ({
+      id: item.id || `sug-${idx + 1}`,
+      title: item.title || "Optimize Store Performance",
+      description: item.description || item.summary || "",
+      summary: item.summary || item.description || "",
+      impact: item.impact || "High",
+      category: item.category || "Growth",
+      actionLabel: item.actionLabel || "View Details",
+    }));
+
+    return NextResponse.json({ suggestions });
