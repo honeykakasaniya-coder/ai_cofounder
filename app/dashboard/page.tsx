@@ -744,7 +744,7 @@ export default function DashboardPage() {
               />
             </label>
           )}
-          )}
+        
           </section>
 
           <section
