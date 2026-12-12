@@ -186,6 +186,35 @@ export default function DashboardPage() {
       setSyncing(false);
     }
   };
+
+  const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setSyncing(true);
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const { data: { session } } = await supabase.auth.getSession();
+      if (!session) return;
+
+      const formData = new FormData();
+      formData.append("file", file);
+
+      const res = await fetch("/api/integrations/amazon/upload", {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.access_token}` },
+        body: formData,
+      });
+
+      const result = await res.json();
+      if (res.ok && result.integration) {
+        setIntegration(result.integration);
+      } else {
+        alert(result.error || "Could not parse Amazon report");
+      }
+    } finally {
+      setSyncing(false);
+    }
+  };
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
   const [analysisError, setAnalysisError] = useState<string | null>(null);
@@ -703,19 +732,18 @@ export default function DashboardPage() {
                 Sample demo metrics
               </span>
             )}
-            {!demoMode && !isLiveAmazon && (
-            <ConnectAmazonButton />
+            {!demoMode && (
+            <label className="cursor-pointer inline-flex items-center gap-2 rounded-xl bg-amber-400 px-4 py-2 text-sm font-semibold text-black hover:bg-amber-300 transition">
+              {syncing ? "Uploading Report..." : "Upload Amazon Report (.CSV)"}
+              <input
+                type="file"
+                accept=".csv"
+                onChange={handleReportUpload}
+                disabled={syncing}
+                className="hidden"
+              />
+            </label>
           )}
-
-          {isLiveAmazon && (
-            <button
-              onClick={syncAmazonStore}
-              disabled={syncing}
-              className="inline-flex items-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2 text-xs font-semibold text-white hover:bg-zinc-800 disabled:opacity-50"
-            >
-              <RefreshCw className={`h-3.5 w-3.5 ${syncing ? "animate-spin" : ""}`} />
-              {syncing ? "Syncing Amazon..." : "Sync Amazon Data"}
-            </button>
           )}
           </section>
 
