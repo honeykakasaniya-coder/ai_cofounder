@@ -78,16 +78,15 @@ Each object inside "suggestions" MUST include ALL of these exact keys:
 - "category": string (e.g. "Conversion", "Traffic", "Operations")
 - "actionLabel": string (e.g. "Review Listing")`;
 
-    const result = await callGeminiWithFallback(prompt);
+   const result = await callGeminiWithFallback(prompt);
     const rawList = Array.isArray(result) ? result : result?.suggestions || [];
     const suggestions = rawList.map((item: any, idx: number) => ({
-      id: item.id || `sug-${idx + 1}`,
-      title: item.title || "Optimize Store Performance",
-      description: item.description || item.summary || "",
-      summary: item.summary || item.description || "",
-      impact: item.impact || "High",
-      category: item.category || "Growth",
-      actionLabel: item.actionLabel || "View Details",
+      id: String(item.id || `sug-${idx + 1}`),
+      title: String(item.title || "Optimize Store Performance"),
+      detail: String(item.detail || item.description || item.summary || "Review store metrics to improve conversion."),
+      impact: String(item.impact || "High"),
+      category: String(item.category || "Growth"),
+      actionLabel: String(item.actionLabel || "View Details"),
     }));
 
     return NextResponse.json({ suggestions });
