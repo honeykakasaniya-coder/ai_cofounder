@@ -8,23 +8,30 @@ const supabaseAdmin = createClient(
 
 async function callGeminiWithFallback(prompt: string) {
   const apiKey = process.env.GEMINI_API_KEY;
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is missing in Vercel environment variables.");
+  }
+
   const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
 
   for (const model of models) {
-    const res = await fetch(
- `https://googleapis.com{model}:generateContent?key=${apiKey}`,
-      {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: prompt }] }],
-          generationConfig: {
-            responseMimeType: "application/json",
-            maxOutputTokens: 2048,
-          },
-        }),
-      }
+    const endpoint = new URL(
+      `v1beta/models/${model}:generateContent`,
+      "https://generativelanguage.googleapis.com/"
     );
+    endpoint.searchParams.set("key", apiKey);
+
+    const res = await fetch(endpoint.toString(), {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        contents: [{ parts: [{ text: prompt }] }],
+        generationConfig: {
+          responseMimeType: "application/json",
+          maxOutputTokens: 2048,
+        },
+      }),
+    });
 
     if (res.ok) {
       const data = await res.json();
@@ -55,7 +62,7 @@ export async function POST(req: Request) {
       .maybeSingle();
 
     const storeContext = store
-      ? `Store Platform: ${store.platform || "Amazon"}, Gross Sales: ${store.gross_sales ?? 0}, Orders: ${store.orders_count ?? 0}, Conversion Rate: ${store.conversion_rate ?? "N/A"}`
+      ? `Store Platform: ${store.platform || "Amazon"}, Gross Sales: ${store.gross_sales ?? 0}, Orders: ${store.orders_count ?? 0}`
       : "No store metrics uploaded yet.";
 
     const prompt = `You are an expert e-commerce AI Co-Founder. Based on this store data (${storeContext}), return ONLY a JSON object with a "suggestions" array of 3 actionable steps. Each item must have: "title", "impact" (High/Medium), and "description". If no metrics are uploaded yet, guide the user to upload their Amazon Business Report CSV to unlock tailored insights.`;
