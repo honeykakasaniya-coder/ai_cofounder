@@ -12,7 +12,7 @@ async function callGeminiWithFallback(prompt: string) {
 
   for (const model of models) {
     const res = await fetch(
-      `https://googleapis.com{model}:generateContent?key=${apiKey}`,
+  `https://googleapis.com{model}:generateContent?key=${apiKey}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
