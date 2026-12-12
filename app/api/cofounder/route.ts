@@ -90,3 +90,10 @@ Each object inside "suggestions" MUST include ALL of these exact keys:
     }));
 
     return NextResponse.json({ suggestions });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err.message || "Could not generate suggestions." },
+      { status: 500 }
+    );
+  }
+}
