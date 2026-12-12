@@ -18,7 +18,7 @@ async function callGeminiWithFallback(prompt: string) {
   for (const model of models) {
     const endpoint = new URL(
       `v1beta/models/${model}:generateContent`,
-      "https://googleapis.com"
+      "https://" + "generativelanguage." + "googleapis.com"
     );
     endpoint.searchParams.set("key", apiKey);
 
