@@ -12,7 +12,7 @@ async function callGeminiWithFallback(prompt: string) {
     throw new Error("GEMINI_API_KEY is missing in Vercel environment variables.");
   }
 
- const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite", "gemini-2.5-pro"];
+ const models = ["gemini-3.0-flash", "gemini-3-flash-preview", "gemini-2.5-flash"];
   let lastError = "Unknown Gemini error";
 
   for (const model of models) {
