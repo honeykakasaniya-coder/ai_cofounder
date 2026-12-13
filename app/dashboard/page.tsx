@@ -146,7 +146,8 @@ export default function DashboardPage() {
   const [chatError, setChatError] = useState<string | null>(null);
   const [listening, setListening] = useState(false);
   const [voiceError, setVoiceError] = useState<string | null>(null);
-  const [voiceReplies, setVoiceReplies] = useState(true);
+ const [voiceReplies, setVoiceReplies] = useState(false);
+  const [isSpeaking, setIsSpeaking] = useState(false);
 
   const recognitionRef = useRef<SpeechRecognition | null>(null);
   const chatEndRef = useRef<HTMLDivElement | null>(null);
@@ -316,9 +317,14 @@ const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
       });
       const reply = String(result?.reply || "No reply.");
       setMessages((current) => [...current, { role: "assistant", content: reply }]);
-      if (voiceReplies && window.speechSynthesis) {
+     if (voiceReplies && window.speechSynthesis) {
         window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(reply));
+        const cleanSpeechText = reply.replace(/[*#_`]/g, "");
+        const utterance = new SpeechSynthesisUtterance(cleanSpeechText);
+        utterance.onstart = () => setIsSpeaking(true);
+        utterance.onend = () => setIsSpeaking(false);
+        utterance.onerror = () => setIsSpeaking(false);
+        window.speechSynthesis.speak(utterance);
       }
     } catch (error) {
       setChatError(getErrorMessage(error, "Could not send message."));
@@ -556,21 +562,66 @@ const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
                 )}
               </div>
             </article>
-            <article
+           <article
               id="assistant"
               className="flex flex-col rounded-2xl border border-zinc-800 bg-[#111113] p-6"
             >
               <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
-                <h2 className="text-sm font-semibold text-white">AI Co-Founder Chat</h2>
-                {speechAvailable && (
-                  <button
-                    type="button"
-                    onClick={() => setVoiceReplies((v) => !v)}
-                    className="rounded-lg border border-zinc-800 p-2 text-zinc-400 hover:text-white"
-                  >
-                    {voiceReplies ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
-                  </button>
-                )}
+                <div className="flex items-center gap-2.5">
+                  <h2 className="text-sm font-semibold text-white">AI Co-Founder Chat</h2>
+                  {isSpeaking && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-violet-500/15 px-2.5 py-0.5 text-[11px] font-medium text-violet-300">
+                      <span className="h-1.5 w-1.5 animate-ping rounded-full bg-violet-400" />
+                      Speaking...
+                    </span>
+                  )}
+                </div>
+
+                <div className="flex items-center gap-1.5">
+                  {isSpeaking && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        window.speechSynthesis?.cancel();
+                        setIsSpeaking(false);
+                      }}
+                      className="rounded-lg border border-rose-500/30 bg-rose-500/10 px-2.5 py-1 text-[11px] font-medium text-rose-300 hover:bg-rose-500/20"
+                    >
+                      Stop
+                    </button>
+                  )}
+
+                  {speechAvailable && (
+                    <div className="inline-flex rounded-lg border border-zinc-800 bg-zinc-900 p-0.5 text-[11px]">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setVoiceReplies(false);
+                          window.speechSynthesis?.cancel();
+                          setIsSpeaking(false);
+                        }}
+                        className={`rounded-md px-2.5 py-1 font-medium transition ${
+                          !voiceReplies
+                            ? "bg-zinc-700 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        Text Only
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVoiceReplies(true)}
+                        className={`inline-flex items-center gap-1 rounded-md px-2.5 py-1 font-medium transition ${
+                          voiceReplies
+                            ? "bg-violet-600 text-white"
+                            : "text-zinc-400 hover:text-white"
+                        }`}
+                      >
+                        <Volume2 className="h-3 w-3" /> Voice + Text
+                      </button>
+                    </div>
+                  )}
+                </div>
               </div>
 
               <div className="mt-4 h-72 space-y-3 overflow-y-auto pr-1">
@@ -579,15 +630,15 @@ const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
                     key={idx}
                     className={`flex ${msg.role === "user" ? "justify-end" : "justify-start"}`}
                   >
-                    <p
-                      className={`max-w-[85%] rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${
+                    <div
+                      className={`max-w-[85%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-xs leading-5 ${
                         msg.role === "user"
                           ? "bg-violet-600 text-white"
                           : "border border-zinc-800 bg-zinc-900 text-zinc-200"
                       }`}
                     >
-                      {msg.content}
-                    </p>
+                      {msg.content.replace(/\*\*/g, "")}
+                    </div>
                   </div>
                 ))}
                 {sending && <p className="text-xs text-zinc-500">Thinking...</p>}
@@ -598,27 +649,43 @@ const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
                 <p className="mt-2 text-xs text-rose-400">{chatError || voiceError}</p>
               )}
 
-              <form onSubmit={sendMessage} className="mt-4 flex gap-2">
+              <form onSubmit={sendMessage} className="mt-4 flex items-center gap-2">
                 {voiceAvailable && (
                   <button
                     type="button"
                     onClick={toggleListening}
-                    className="flex h-10 w-10 items-center justify-center rounded-xl border border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                    title={listening ? "Stop listening" : "Speak your question"}
+                    className={`flex h-10 shrink-0 items-center justify-center gap-1.5 rounded-xl border px-3 text-xs font-medium transition ${
+                      listening
+                        ? "animate-pulse border-rose-500 bg-rose-500/20 text-rose-300"
+                        : "border-zinc-800 bg-zinc-900 text-zinc-400 hover:text-white"
+                    }`}
                   >
-                    {listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+                    {listening ? (
+                      <>
+                        <MicOff className="h-4 w-4 text-rose-400" />
+                        <span>Listening...</span>
+                      </>
+                    ) : (
+                      <Mic className="h-4 w-4" />
+                    )}
                   </button>
                 )}
                 <input
                   type="text"
                   value={message}
                   onChange={(e) => setMessage(e.target.value)}
-                  placeholder="Ask about your SKUs, margins, ads..."
+                  placeholder={
+                    listening
+                      ? "Listening... speak now"
+                      : "Ask about your SKUs, margins, ads..."
+                  }
                   className="h-10 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3.5 text-xs text-white focus:border-violet-500 focus:outline-none"
                 />
                 <button
                   type="submit"
                   disabled={sending || !message.trim()}
-                  className="flex h-10 w-10 items-center justify-center rounded-xl bg-white text-zinc-950 disabled:opacity-50"
+                  className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white text-zinc-950 disabled:opacity-50"
                 >
                   <Send className="h-4 w-4" />
                 </button>
