@@ -44,7 +44,7 @@ export function detectAndAnalyzeReport(
   const skuMap = new Map(skuMasterList.map((item) => [item.sku, item]));
   const detectedSkus = new Set<string>();
 
-  // ---------------------------------------------------------
+ // ---------------------------------------------------------
   // 1. TRANSACTION / BUSINESS / ORDERS REPORT (True Net Profit & Bleeder SKUs)
   // ---------------------------------------------------------
   const isTransactionReport =
@@ -81,6 +81,8 @@ export function detectAndAnalyzeReport(
 
     const bleederSkus: any[] = [];
     let totalNetProfit = 0;
+    let totalGrossSales = 0;
+    let totalUnits = 0;
 
     for (const [sku, stat] of Object.entries(skuStats)) {
       const cogsPerUnit = skuMap.get(sku)?.cogs || 0;
@@ -88,6 +90,8 @@ export function detectAndAnalyzeReport(
       const netProfit = stat.sales - stat.fees - stat.refunds - totalCogs;
       const marginPct = stat.sales > 0 ? (netProfit / stat.sales) * 100 : 0;
 
+      totalGrossSales += stat.sales;
+      totalUnits += stat.units;
       totalNetProfit += netProfit;
 
       if (marginPct < 15 && stat.sales > 0) {
@@ -106,13 +110,14 @@ export function detectAndAnalyzeReport(
       reportType: 'transactions',
       detectedSkus: Array.from(detectedSkus),
       summary: {
+        totalGrossSales: Math.round(totalGrossSales),
+        totalUnits: Math.round(totalUnits),
         totalNetProfit: Math.round(totalNetProfit),
         bleederCount: bleederSkus.length,
         bleederSkus: bleederSkus.sort((a, b) => a.netProfit - b.netProfit).slice(0, 10),
       },
     };
   }
-
   // ---------------------------------------------------------
   // 2. SPONSORED PRODUCTS SEARCH TERM REPORT (Wasted Ad Spend)
   // ---------------------------------------------------------

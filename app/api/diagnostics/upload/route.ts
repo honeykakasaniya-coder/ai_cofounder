@@ -85,6 +85,19 @@ export async function POST(req: NextRequest) {
         { error: `DB Error: ${insertError.message} (${insertError.details || insertError.code})` },
         { status: 500 }
       );
+    // 6b. Update top overview cards (Gross sales & Orders) when a transaction/sales report is uploaded
+    if (analysis.reportType === 'transactions') {
+      await supabaseAdmin.from('store_integrations').upsert(
+        {
+          user_id: user.id,
+          platform: 'amazon',
+          is_connected: true,
+          gross_sales: analysis.summary.totalGrossSales ?? 0,
+          orders_count: analysis.summary.totalUnits ?? 0,
+          last_synced_at: new Date().toISOString(),
+        },
+        { onConflict: 'user_id,platform' }
+      );
     }
 
     // 7. Return the instant diagnostic results back to the dashboard

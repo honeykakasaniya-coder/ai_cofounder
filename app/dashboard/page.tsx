@@ -459,7 +459,26 @@ const handleReportUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
           </section>
 
           <div id="diagnostics">
-            <AmazonDiagnosticsPanel onDiagnosticsUpdated={() => store && void analyzeStore(store)} />
+            <AmazonDiagnosticsPanel
+              onDiagnosticsUpdated={async () => {
+                if (!store) return;
+                const supabase = createSupabaseBrowserClient();
+                const { data: { user } } = await supabase.auth.getUser();
+                if (user) {
+                  const { data: intData } = await supabase
+                    .from("store_integrations")
+                    .select("*")
+                    .eq("user_id", user.id)
+                    .eq("platform", "amazon")
+                    .maybeSingle();
+                  if (intData) {
+                    setIntegration(intData);
+                    integrationRef.current = intData;
+                  }
+                }
+                void analyzeStore(store);
+              }}
+            />
           </div>
 
           <section id="suggestions" className="grid gap-6 xl:grid-cols-[1.2fr_1fr]">
