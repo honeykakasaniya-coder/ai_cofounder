@@ -89,7 +89,7 @@ export async function POST(req: NextRequest) {
     if (analysis.reportType === 'transactions') {
       await supabaseAdmin.from('store_integrations').upsert(
         {
-          user_id: user.id,
+          user_id: user!.id,
           platform: 'amazon',
           is_connected: true,
           gross_sales: analysis.summary.totalGrossSales ?? 0,
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest) {
           last_synced_at: new Date().toISOString(),
         },
         { onConflict: 'user_id,platform' }
-      );
+     );
     }
 
     // 7. Return the instant diagnostic results back to the dashboard
@@ -107,7 +107,8 @@ export async function POST(req: NextRequest) {
       summary: analysis.summary,
       newSkusAdded: analysis.detectedSkus.length,
     });
-  } catch (err: any) {
+  } 
+}catch (err: any) {
     console.error('Upload diagnostic error:', err);
     return NextResponse.json({ error: err.message || 'Server error processing CSV' }, { status: 500 });
   }
