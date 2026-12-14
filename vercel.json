@@ -1,0 +1,8 @@
+{
+  "crons": [
+    {
+      "path": "/api/integrations/amazon/sync-all",
+      "schedule": "30 0 * * *"
+    }
+  ]
+}

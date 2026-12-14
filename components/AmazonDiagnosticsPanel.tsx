@@ -18,14 +18,25 @@ interface SkuRow {
 
 interface AmazonDiagnosticsPanelProps {
   onDiagnosticsUpdated?: () => void;
+  onAskAi?: (prompt: string) => void;
+  isAutoSynced?: boolean;
+  lastSyncedAt?: string | null;
 }
+
+type ModuleType = 'transactions' | 'ads' | 'inventory' | 'returns' | null;
 
 export default function AmazonDiagnosticsPanel({
   onDiagnosticsUpdated,
+  onAskAi,
+  isAutoSynced = false,
+  lastSyncedAt = null,
 }: AmazonDiagnosticsPanelProps) {
   const [diagnostics, setDiagnostics] = useState<Record<string, any>>({});
   const [skus, setSkus] = useState<SkuRow[]>([]);
   const [uploading, setUploading] = useState(false);
+  const [showUploadModal, setShowUploadModal] = useState(false);
+  const [activeDrawer, setActiveDrawer] = useState<ModuleType>(null);
+  const [searchQuery, setSearchQuery] = useState('');
   const [statusMsg, setStatusMsg] = useState<{
     type: 'success' | 'error';
     text: string;
@@ -64,7 +75,11 @@ export default function AmazonDiagnosticsPanel({
     }
   }, []);
 
- const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
 
@@ -75,7 +90,6 @@ export default function AmazonDiagnosticsPanel({
       const rawText = await file.text();
       const lines = rawText.split(/\r?\n/);
 
-      // Find the real Amazon header row (skipping top summary/metadata lines)
       const headerIdx = lines.findIndex((line) => {
         const lower = line.toLowerCase();
         return (
@@ -127,10 +141,11 @@ export default function AmazonDiagnosticsPanel({
             } else {
               setStatusMsg({
                 type: 'success',
-                text: `Analyzed ${String(data.reportType).toUpperCase()} report! AI Co-Founder insights updated.`,
+                text: `Analyzed ${String(data.reportType).toUpperCase()} report! Insights updated.`,
               });
               await loadData();
               if (onDiagnosticsUpdated) onDiagnosticsUpdated();
+              setTimeout(() => setShowUploadModal(false), 1200);
             }
           } catch (err: any) {
             setStatusMsg({
@@ -196,274 +211,527 @@ export default function AmazonDiagnosticsPanel({
     setTimeout(() => setCopiedKeywords(false), 2500);
   };
 
+  const triggerAiPrompt = (prompt: string) => {
+    setActiveDrawer(null);
+    if (onAskAi) {
+      onAskAi(prompt);
+    }
+  };
+
   const bleederList = diagnostics.transactions?.bleederSkus || [];
   const negativeList = diagnostics.ads?.topNegativeKeywords || [];
   const stockoutList = diagnostics.inventory?.stockoutRisks || [];
   const returnList = diagnostics.returns?.highReturnSkus || [];
 
-  return (
-    <section className="mt-8 space-y-6">
-      <header className="rounded-xl border border-slate-800 bg-slate-900/70 p-6">
-        <div className="flex flex-col justify-between gap-4 md:flex-row md:items-center">
-          <div>
-            <h2 className="text-lg font-semibold text-white">
-              6-in-1 Amazon Profit and Risk Diagnostics
-            </h2>
-            <p className="text-sm text-slate-400">
-              Upload any Amazon CSV (Transaction, Ads Search Term, FBA Inventory, Returns, or Listing Quality) to detect leaks automatically.
-            </p>
-          </div>
+  const q = searchQuery.trim().toLowerCase();
 
-          <label className="inline-flex cursor-pointer items-center justify-center rounded-lg bg-indigo-600 px-4 py-2.5 text-sm font-medium text-white transition hover:bg-indigo-500">
-            {uploading ? 'Analyzing Report...' : '+ Upload Amazon CSV'}
-            <input
-              type="file"
-              accept=".csv,.tsv,.txt"
-              onChange={handleFileUpload}
-              disabled={uploading}
-              className="hidden"
-            />
-          </label>
+  return (
+    <section className="mt-8 space-y-5">
+      {/* Clean Executive Header */}
+      <header className="flex flex-col justify-between gap-4 rounded-2xl border border-zinc-800/90 bg-[#111113] px-6 py-5 md:flex-row md:items-center">
+        <div>
+          <div className="flex items-center gap-3">
+            <h2 className="text-lg font-semibold tracking-tight text-white">
+              6-in-1 Amazon Profit & Risk Diagnostics
+            </h2>
+            {isAutoSynced ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+                Auto-Sync Active
+              </span>
+            ) : (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-500/30 bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-300">
+                CSV Manual Mode
+              </span>
+            )}
+          </div>
+          <p className="mt-1 text-xs text-zinc-400">
+            Click any diagnostic module below to inspect SKU-level profit leaks, wasted ad spend, and inventory risks.
+            {lastSyncedAt && ` • Last synced ${new Date(lastSyncedAt).toLocaleDateString()}`}
+          </p>
         </div>
 
-        {statusMsg && (
-          <p
-            className={`mt-4 rounded-lg px-4 py-2.5 text-sm ${
-              statusMsg.type === 'success'
-                ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
-                : 'border border-rose-500/30 bg-rose-500/10 text-rose-300'
-            }`}
-          >
-            {statusMsg.text}
-          </p>
-        )}
+        <button
+          type="button"
+          onClick={() => {
+            setStatusMsg(null);
+            setShowUploadModal(true);
+          }}
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900 px-4 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-indigo-500/60 hover:bg-zinc-800 hover:text-white"
+        >
+          <span>Data Sources & CSV Import</span>
+        </button>
       </header>
 
+      {/* 4 Clean Clickable Summary Cards (No crowded inline tables) */}
       <main className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        <article className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+        {/* Card 1 */}
+        <article
+          onClick={() => {
+            setSearchQuery('');
+            setActiveDrawer('transactions');
+          }}
+          className="group cursor-pointer rounded-2xl border border-zinc-800/90 bg-[#111113] p-5 transition-all hover:border-emerald-500/50 hover:bg-zinc-900/70"
+        >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              1. True Net Profit and Bleeder SKUs
+            <h3 className="text-sm font-semibold text-zinc-100">
+              1. True Net Profit & Bleeder SKUs
             </h3>
-            <span className="rounded bg-emerald-500/10 px-2 py-0.5 text-xs text-emerald-400">
+            <span className="rounded-md bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-400">
               Transactions
             </span>
           </div>
+
           {diagnostics.transactions ? (
-            <div className="mt-3 space-y-2">
+            <div className="mt-4">
               <p className="text-2xl font-bold text-white">
-                {diagnostics.transactions.totalNetProfit?.toLocaleString()}{' '}
-                <span className="text-xs font-normal text-slate-400">
-                  net after fees and COGS
+                ₹{diagnostics.transactions.totalNetProfit?.toLocaleString()}{' '}
+                <span className="text-xs font-normal text-zinc-400">
+                  net after Amazon fees & COGS
                 </span>
               </p>
-              <p className="text-xs text-amber-400">
-                {diagnostics.transactions.bleederCount} SKU(s) below 15% net margin
+              <p className="mt-1 text-xs text-amber-400">
+                {diagnostics.transactions.bleederCount ?? bleederList.length} SKU(s) under 15% net margin
               </p>
-              <div className="mt-2 space-y-1 text-xs text-slate-300">
-                {bleederList.slice(0, 3).map((b: any) => (
-                  <p
-                    key={b.sku}
-                    className="flex justify-between rounded bg-slate-800/60 px-2.5 py-1.5"
-                  >
-                    <span className="font-mono">{b.sku}</span>
-                    <span className={b.netProfit < 0 ? 'text-rose-400' : 'text-amber-300'}>
-                      {b.marginPct}% margin ({b.netProfit})
-                    </span>
-                  </p>
-                ))}
-              </div>
             </div>
           ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              Upload a Date Range Transaction CSV to reveal true profit per SKU.
+            <p className="mt-4 text-xs text-zinc-500">
+              No transaction data yet. Import a Date Range Transaction CSV or enable SP-API sync.
             </p>
           )}
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs font-medium text-emerald-400">
+            <span>Inspect SKU profit & COGS breakdown</span>
+            <span className="transition-transform group-hover:translate-x-1">→</span>
+          </div>
         </article>
 
-        <article className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+        {/* Card 2 */}
+        <article
+          onClick={() => {
+            setSearchQuery('');
+            setActiveDrawer('ads');
+          }}
+          className="group cursor-pointer rounded-2xl border border-zinc-800/90 bg-[#111113] p-5 transition-all hover:border-indigo-500/50 hover:bg-zinc-900/70"
+        >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              2. Ad Spend Leak and Negative Keywords
+            <h3 className="text-sm font-semibold text-zinc-100">
+              2. Ad Spend Leak & Negative Keywords
             </h3>
-            <span className="rounded bg-indigo-500/10 px-2 py-0.5 text-xs text-indigo-400">
+            <span className="rounded-md bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-400">
               Ads Report
             </span>
           </div>
+
           {diagnostics.ads ? (
-            <div className="mt-3 space-y-2">
-              <div className="flex items-center justify-between">
-                <p className="text-2xl font-bold text-rose-400">
-                  {diagnostics.ads.totalWastedSpend?.toLocaleString()}{' '}
-                  <span className="text-xs font-normal text-slate-400">
-                    wasted (0 orders)
-                  </span>
-                </p>
-                {negativeList.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={copyNegativeKeywords}
-                    className="rounded border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs text-slate-200 hover:bg-slate-700"
-                  >
-                    {copiedKeywords ? 'Copied!' : 'Copy Negative Keywords'}
-                  </button>
-                )}
-              </div>
-              <div className="mt-2 space-y-1 text-xs text-slate-300">
-                {negativeList.slice(0, 3).map((k: any, i: number) => (
-                  <p
-                    key={i}
-                    className="flex justify-between rounded bg-slate-800/60 px-2.5 py-1.5"
-                  >
-                    <span className="truncate pr-2">{k.term}</span>
-                    <strong className="font-normal text-rose-300">
-                      {k.clicks} clicks - {k.spend}
-                    </strong>
-                  </p>
-                ))}
-              </div>
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-rose-400">
+                ₹{diagnostics.ads.totalWastedSpend?.toLocaleString()}{' '}
+                <span className="text-xs font-normal text-zinc-400">
+                  wasted on 0-order clicks
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-indigo-300">
+                {negativeList.length} negative keyword candidates ready to block
+              </p>
             </div>
           ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              Upload a Sponsored Products Search Term CSV to catch 0-order ad leaks.
+            <p className="mt-4 text-xs text-zinc-500">
+              No ads report yet. Import a Sponsored Products Search Term CSV to detect wasted clicks.
             </p>
           )}
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs font-medium text-indigo-400">
+            <span>View all wasted search terms</span>
+            <span className="transition-transform group-hover:translate-x-1">→</span>
+          </div>
         </article>
 
-        <article className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+        {/* Card 3 */}
+        <article
+          onClick={() => {
+            setSearchQuery('');
+            setActiveDrawer('inventory');
+          }}
+          className="group cursor-pointer rounded-2xl border border-zinc-800/90 bg-[#111113] p-5 transition-all hover:border-amber-500/50 hover:bg-zinc-900/70"
+        >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              3. Stockout and Overstock Cash Radar
+            <h3 className="text-sm font-semibold text-zinc-100">
+              3. Stockout & Overstock Cash Radar
             </h3>
-            <strong className="rounded bg-amber-500/10 px-2 py-0.5 text-xs font-normal text-amber-400">
+            <span className="rounded-md bg-amber-500/10 px-2.5 py-0.5 text-[11px] font-medium text-amber-400">
               FBA Inventory
-            </strong>
+            </span>
           </div>
+
           {diagnostics.inventory ? (
-            <div className="mt-3 space-y-2 text-xs">
-              <div className="flex gap-4">
-                <p className="font-medium text-rose-400">
-                  {diagnostics.inventory.stockoutCount ?? 0} Stockout Risk(s)
+            <div className="mt-4">
+              <div className="flex items-baseline gap-4">
+                <p className="text-2xl font-bold text-rose-400">
+                  {diagnostics.inventory.stockoutCount ?? 0}{' '}
+                  <span className="text-xs font-normal text-zinc-400">stockout risks</span>
                 </p>
-                <p className="font-medium text-amber-300">
-                  {diagnostics.inventory.overstockCount ?? 0} Overstock Trap(s)
+                <p className="text-lg font-semibold text-amber-300">
+                  {diagnostics.inventory.overstockCount ?? 0}{' '}
+                  <span className="text-xs font-normal text-zinc-400">overstock</span>
                 </p>
               </div>
-              <div className="mt-2 space-y-1 text-slate-300">
-                {stockoutList.slice(0, 3).map((s: any) => (
-                  <p
-                    key={s.sku}
-                    className="flex justify-between rounded bg-slate-800/60 px-2.5 py-1.5"
-                  >
-                    <code className="font-mono">{s.sku}</code>
-                    <strong className="font-normal text-rose-300">
-                      {s.daysOfCover}d cover (lead: {s.leadTime}d)
-                    </strong>
-                  </p>
-                ))}
-              </div>
+              <p className="mt-1 text-xs text-zinc-400">
+                Calculated against your supplier lead times
+              </p>
             </div>
           ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              Upload an FBA Inventory CSV to predict stockouts before rank drops.
+            <p className="mt-4 text-xs text-zinc-500">
+              No inventory data yet. Import an FBA Inventory CSV or sync via SP-API.
             </p>
           )}
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs font-medium text-amber-400">
+            <span>Open restock & lead-time planner</span>
+            <span className="transition-transform group-hover:translate-x-1">→</span>
+          </div>
         </article>
 
-        <article className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
+        {/* Card 4 */}
+        <article
+          onClick={() => {
+            setSearchQuery('');
+            setActiveDrawer('returns');
+          }}
+          className="group cursor-pointer rounded-2xl border border-zinc-800/90 bg-[#111113] p-5 transition-all hover:border-purple-500/50 hover:bg-zinc-900/70"
+        >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-200">
-              4. Returns and Listing Health Shield
+            <h3 className="text-sm font-semibold text-zinc-100">
+              4. Returns & Listing Health Shield
             </h3>
-            <strong className="rounded bg-purple-500/10 px-2 py-0.5 text-xs font-normal text-purple-400">
+            <span className="rounded-md bg-purple-500/10 px-2.5 py-0.5 text-[11px] font-medium text-purple-400">
               Returns / Quality
-            </strong>
+            </span>
           </div>
+
           {diagnostics.returns || diagnostics.health ? (
-            <div className="mt-3 space-y-2 text-xs text-slate-300">
-              {diagnostics.health && (
-                <p className="text-rose-400">
-                  {diagnostics.health.suppressedCount ?? 0} Suppressed or Inactive Listing(s)
-                </p>
-              )}
-              {returnList.slice(0, 3).map((r: any) => (
-                <div
-                  key={r.sku}
-                  className="rounded bg-slate-800/60 px-2.5 py-1.5"
-                >
-                  <div className="flex justify-between font-medium">
-                    <code className="font-mono">{r.sku}</code>
-                    <strong className="font-normal text-amber-300">
-                      {r.count} returns
-                    </strong>
-                  </div>
-                  <p className="mt-0.5 truncate text-slate-400">
-                    Reasons: {r.reasons?.join(', ') || 'N/A'}
-                  </p>
-                </div>
-              ))}
+            <div className="mt-4">
+              <p className="text-2xl font-bold text-white">
+                {returnList.length}{' '}
+                <span className="text-xs font-normal text-zinc-400">
+                  high-return SKU(s) flagged
+                </span>
+              </p>
+              <p className="mt-1 text-xs text-purple-300">
+                {diagnostics.health?.suppressedCount ?? 0} suppressed or inactive listing(s)
+              </p>
             </div>
           ) : (
-            <p className="mt-3 text-xs text-slate-500">
-              Upload a Customer Returns or Listing Quality CSV to spot defects early.
+            <p className="mt-4 text-xs text-zinc-500">
+              No returns report yet. Import a Customer Returns or Listing Quality CSV.
             </p>
           )}
+          <div className="mt-4 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs font-medium text-purple-400">
+            <span>Inspect return reasons & listing defects</span>
+            <span className="transition-transform group-hover:translate-x-1">→</span>
+          </div>
         </article>
       </main>
 
-      {skus.length > 0 && (
-        <div className="rounded-xl border border-slate-800 bg-slate-900/60 p-5">
-          <h3 className="text-sm font-semibold text-white">
-            SKU Unit Cost (COGS) and Supplier Lead Time
-          </h3>
-          <p className="mb-3 text-xs text-slate-400">
-            Enter your landed cost per unit and restock lead days below, then re-upload your Transaction or Inventory CSV for exact net margins.
-          </p>
-          <div className="space-y-2">
-            {skus.map((item) => (
-              <div
-                key={item.id}
-                className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-800 bg-slate-900 px-3 py-2 text-xs"
+      {/* MODAL: Data Sources & Manual CSV Upload */}
+      {showUploadModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-full max-w-lg rounded-2xl border border-zinc-800 bg-[#111113] p-6 shadow-2xl">
+            <div className="flex items-center justify-between border-b border-zinc-800 pb-4">
+              <h3 className="text-base font-semibold text-white">
+                Amazon Data Sources & CSV Import
+              </h3>
+              <button
+                type="button"
+                onClick={() => setShowUploadModal(false)}
+                className="rounded-lg px-2.5 py-1 text-xs text-zinc-400 hover:bg-zinc-800 hover:text-white"
               >
-                <code className="min-w-[120px] font-mono text-slate-200">
-                  {item.sku}
-                </code>
-                <label className="flex items-center gap-2 text-slate-400">
-                  COGS:
-                  <input
-                    type="number"
-                    value={item.cogs}
-                    onChange={(e) =>
-                      handleSkuFieldChange(item.id, 'cogs', e.target.value)
-                    }
-                    className="w-24 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
-                  />
-                </label>
-                <label className="flex items-center gap-2 text-slate-400">
-                  Lead Days:
-                  <input
-                    type="number"
-                    value={item.lead_time_days}
-                    onChange={(e) =>
-                      handleSkuFieldChange(
-                        item.id,
-                        'lead_time_days',
-                        e.target.value
-                      )
-                    }
-                    className="w-20 rounded border border-slate-700 bg-slate-800 px-2 py-1 text-white"
-                  />
-                </label>
-                <button
-                  type="button"
-                  onClick={() => handleUpdateSku(item)}
-                  disabled={savingSku === item.sku}
-                  className="rounded bg-slate-800 px-3 py-1 text-indigo-400 hover:bg-slate-700"
-                >
-                  {savingSku === item.sku ? 'Saving...' : 'Save'}
-                </button>
+                ✕
+              </button>
+            </div>
+
+            <div className="mt-4 space-y-4">
+              <div className="rounded-xl border border-zinc-800 bg-zinc-900/70 p-4">
+                <p className="text-xs font-semibold text-zinc-200">
+                  Automatic Daily Sync (Amazon SP-API)
+                </p>
+                <p className="mt-1 text-xs text-zinc-400">
+                  {isAutoSynced
+                    ? 'Connected! Your orders, fees, and FBA inventory update automatically every 24 hours without CSV uploads.'
+                    : 'Once your Amazon Seller Central developer app is approved, data syncs daily automatically. Until then, upload any Amazon CSV below.'}
+                </p>
               </div>
-            ))}
+
+              <div className="rounded-xl border border-dashed border-zinc-700 bg-zinc-900/40 p-5 text-center">
+                <p className="text-xs text-zinc-400">
+                  Supports Date Range Transactions, Sponsored Products Search Terms, FBA Inventory, Customer Returns, and Listing Quality reports.
+                </p>
+                <label className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500">
+                  {uploading ? 'Analyzing Amazon Report...' : '+ Choose Amazon CSV File'}
+                  <input
+                    type="file"
+                    accept=".csv,.tsv,.txt"
+                    onChange={handleFileUpload}
+                    disabled={uploading}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
+              {statusMsg && (
+                <p
+                  className={`rounded-xl px-4 py-2.5 text-xs ${
+                    statusMsg.type === 'success'
+                      ? 'border border-emerald-500/30 bg-emerald-500/10 text-emerald-300'
+                      : 'border border-rose-500/30 bg-rose-500/10 text-rose-300'
+                  }`}
+                >
+                  {statusMsg.text}
+                </p>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* SLIDE-OVER DETAIL DRAWER */}
+      {activeDrawer && (
+        <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
+          <div className="flex h-full w-full max-w-2xl flex-col border-l border-zinc-800 bg-[#0C0C0E] shadow-2xl">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between border-b border-zinc-800 px-6 py-5">
+              <div>
+                <h2 className="text-base font-semibold text-white">
+                  {activeDrawer === 'transactions' && 'True Net Profit & Bleeder SKUs'}
+                  {activeDrawer === 'ads' && 'Ad Spend Leaks & Negative Keywords'}
+                  {activeDrawer === 'inventory' && 'FBA Stockout & Overstock Radar'}
+                  {activeDrawer === 'returns' && 'Returns & Listing Health Shield'}
+                </h2>
+                <p className="mt-0.5 text-xs text-zinc-400">
+                  Detailed SKU diagnostics • Click any item to have your AI Co-Founder generate a fix
+                  </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setActiveDrawer(null)}
+                className="rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-1.5 text-xs text-zinc-300 hover:text-white"
+              >
+                Close ✕
+              </button>
+            </div>
+
+            {/* Search / Filter Bar */}
+            <div className="border-b border-zinc-800/80 px-6 py-3">
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Filter by SKU or keyword..."
+                className="w-full rounded-xl border border-zinc-800 bg-zinc-900/90 px-3.5 py-2 text-xs text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+              />
+            </div>
+
+            {/* Drawer Body */}
+            <div className="flex-1 space-y-6 overflow-y-auto p-6">
+              {/* 1. TRANSACTIONS DRAWER */}
+              {activeDrawer === 'transactions' && (
+                <>
+                  <div className="space-y-2.5">
+                    {bleederList
+                      .filter((b: any) => !q || String(b.sku).toLowerCase().includes(q))
+                      .map((b: any) => (
+                        <div
+                          key={b.sku}
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
+                        >
+                          <div>
+                            <p className="font-mono text-sm font-semibold text-white">{b.sku}</p>
+                            <p className="mt-1 text-xs text-zinc-400">
+                              Net Profit:{' '}
+                              <span className={b.netProfit < 0 ? 'text-rose-400' : 'text-amber-300'}>
+                                ₹{b.netProfit?.toLocaleString()} ({b.marginPct}% margin)
+                              </span>
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              triggerAiPrompt(
+                                `Analyze SKU ${b.sku} which has a ${b.marginPct}% net margin (₹${b.netProfit} net profit). How do I stop the margin leak on Amazon India?`
+                              )
+                            }
+                            className="rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 py-1.5 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+                          >
+                            Ask AI to Fix →
+                          </button>
+                        </div>
+                      ))}
+                    {bleederList.length === 0 && (
+                      <p className="rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-xs text-zinc-400">
+                        No bleeder SKUs detected yet. Upload a Date Range Transaction report first.
+                      </p>
+                    )}
+                  </div>
+
+                  {skus.length > 0 && (
+                    <div className="rounded-xl border border-zinc-800 bg-[#111113] p-4">
+                      <h3 className="text-xs font-semibold text-white">
+                        SKU Landed Cost (COGS) & Supplier Lead Time
+                      </h3>
+                      <p className="mt-0.5 mb-3 text-[11px] text-zinc-400">
+                        Update your unit cost below so future syncs compute exact net profit.
+                      </p>
+                      <div className="space-y-2">
+                        {skus
+                          .filter((s) => !q || s.sku.toLowerCase().includes(q))
+                          .map((item) => (
+                            <div
+                              key={item.id}
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs"
+                            >
+                              <code className="min-w-[110px] font-mono text-zinc-200">{item.sku}</code>
+                              <label className="flex items-center gap-1.5 text-zinc-400">
+                                COGS (₹):
+                                <input
+                                  type="number"
+                                  value={item.cogs}
+                                  onChange={(e) => handleSkuFieldChange(item.id, 'cogs', e.target.value)}
+                                  className="w-20 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-white"
+                                />
+                              </label>
+                              <label className="flex items-center gap-1.5 text-zinc-400">
+                                Lead Days:
+                                <input
+                                  type="number"
+                                  value={item.lead_time_days}
+                                  onChange={(e) => handleSkuFieldChange(item.id, 'lead_time_days', e.target.value)}
+                                  className="w-16 rounded border border-zinc-700 bg-zinc-800 px-2 py-1 text-white"
+                                />
+                              </label>
+                              <button
+                                type="button"
+                                onClick={() => handleUpdateSku(item)}
+                                disabled={savingSku === item.sku}
+                                className="rounded-lg bg-indigo-600 px-3 py-1 font-medium text-white hover:bg-indigo-500"
+                              >
+                                {savingSku === item.sku ? 'Saving...' : 'Save'}
+                              </button>
+                            </div>
+                          ))}
+                      </div>
+                    </div>
+                  )}
+                </>
+              )}
+
+              {/* 2. ADS DRAWER */}
+              {activeDrawer === 'ads' && (
+                <div className="space-y-3">
+                  {negativeList.length > 0 && (
+                    <div className="flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5">
+                      <p className="text-xs text-indigo-200">
+                        Copy all {negativeList.length} zero-order terms to paste into Amazon Campaign Manager
+                      </p>
+                      <button
+                        type="button"
+                        onClick={copyNegativeKeywords}
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-500"
+                      >
+                        {copiedKeywords ? 'Copied!' : 'Copy All Keywords'}
+                      </button>
+                    </div>
+                  )}
+
+                  {negativeList
+                    .filter((k: any) => !q || String(k.term).toLowerCase().includes(q))
+                    .map((k: any, idx: number) => (
+                      <div
+                        key={idx}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
+                      >
+                        <div>
+                          <p className="text-sm font-medium text-white">{k.term}</p>
+                          <p className="mt-0.5 text-xs text-rose-300">
+                            {k.clicks} clicks • ₹{k.spend} wasted (0 orders)
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerAiPrompt(
+                              `Search term "${k.term}" spent ₹${k.spend} across ${k.clicks} clicks with 0 orders. Should I add it as Negative Exact or Negative Phrase?`
+                            )
+                          }
+                          className="rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 py-1.5 text-xs font-medium text-indigo-300 hover:bg-indigo-500/20"
+                        >
+                          Ask AI →
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              {/* 3. INVENTORY DRAWER */}
+              {activeDrawer === 'inventory' && (
+                <div className="space-y-2.5">
+                  {stockoutList
+                    .filter((s: any) => !q || String(s.sku).toLowerCase().includes(q))
+                    .map((s: any) => (
+                      <div
+                        key={s.sku}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
+                      >
+                        <div>
+                          <p className="font-mono text-sm font-semibold text-white">{s.sku}</p>
+                          <p className="mt-0.5 text-xs text-rose-300">
+                            {s.daysOfCover} days of cover left (Supplier lead time: {s.leadTime} days)
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerAiPrompt(
+                              `SKU ${s.sku} only has ${s.daysOfCover} days of FBA inventory cover left, while supplier lead time is ${s.leadTime} days. Calculate a reorder plan to prevent rank loss.`
+                            )
+                          }
+                          className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs font-medium text-amber-300 hover:bg-amber-500/20"
+                        >
+                          Plan Reorder →
+                        </button>
+                        </div>
+                    ))}
+                </div>
+              )}
+
+              {/* 4. RETURNS & HEALTH DRAWER */}
+              {activeDrawer === 'returns' && (
+                <div className="space-y-2.5">
+                  {returnList
+                    .filter((r: any) => !q || String(r.sku).toLowerCase().includes(q))
+                    .map((r: any) => (
+                      <div
+                        key={r.sku}
+                        className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
+                      >
+                        <div>
+                          <p className="font-mono text-sm font-semibold text-white">{r.sku}</p>
+                          <p className="mt-0.5 text-xs text-zinc-400">
+                            {r.count} returns • Reasons: {r.reasons?.join(', ') || 'N/A'}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            triggerAiPrompt(
+                              `SKU ${r.sku} received ${r.count} customer returns with reasons: ${r.reasons?.join(', ')}. Suggest listing copy and packaging fixes.`
+                            )
+                          }
+                          className="rounded-lg border border-purple-500/30 bg-purple-500/10 px-3 py-1.5 text-xs font-medium text-purple-300 hover:bg-purple-500/20"
+                        >
+                          Fix Listing →
+                        </button>
+                      </div>
+                    ))}
+                </div>
+              )}
+            </div>
           </div>
         </div>
       )}
