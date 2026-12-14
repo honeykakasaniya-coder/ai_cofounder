@@ -11,7 +11,7 @@ async function callGemini(prompt: string, jsonMode: boolean) {
   if (!apiKey) throw new Error("GEMINI_API_KEY is missing in environment variables.");
 
   // Valid Gemini models with higher free-tier rate limits
- const models = ["gemini-3.5-flash-lite", "gemini-2.5-flash-lite", "gemini-2.5-flash"];
+ const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
   let lastError = "Unknown Gemini error";
 
   for (const model of models) {
