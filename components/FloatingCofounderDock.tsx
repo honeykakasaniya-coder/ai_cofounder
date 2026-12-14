@@ -165,8 +165,12 @@ export default function FloatingCofounderDock({
     alert('No microphone detected. Please plug in a mic or enable your input device in Windows Sound Settings.');
   } else if (event.error === 'not-allowed') {
     alert('Microphone access was blocked. Click the lock icon in your browser address bar and allow Microphone.');
-  }
-};
+}
+    recognition.onend = () => setIsListening(false);
+
+    recognitionRef.current = recognition;
+    recognition.start();
+  };
 
   return (
     <div className="fixed bottom-5 right-5 z-40">
