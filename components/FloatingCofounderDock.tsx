@@ -166,6 +166,7 @@ export default function FloatingCofounderDock({
   } else if (event.error === 'not-allowed') {
     alert('Microphone access was blocked. Click the lock icon in your browser address bar and allow Microphone.');
 }
+};
     recognition.onend = () => setIsListening(false);
 
     recognitionRef.current = recognition;
