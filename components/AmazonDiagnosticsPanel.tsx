@@ -123,16 +123,28 @@ export default function AmazonDiagnosticsPanel({
               return;
             }
 
+           const trimmedRows = Array.isArray(results.data)
+              ? results.data.slice(0, 1500)
+              : [];
+
             const res = await fetch('/api/diagnostics/upload', {
               method: 'POST',
               headers: {
                 'Content-Type': 'application/json',
                 Authorization: `Bearer ${session.access_token}`,
               },
-              body: JSON.stringify({ rows: results.data }),
+              body: JSON.stringify({ rows: trimmedRows }),
             });
 
-            const data = await res.json();
+            const rawBody = await res.text();
+            let data: any = {};
+            try {
+              data = rawBody ? JSON.parse(rawBody) : {};
+            } catch {
+              throw new Error(
+                `Server returned non-JSON response (HTTP ${res.status}).`
+              );
+            }
             if (!res.ok) {
               setStatusMsg({
                 type: 'error',
