@@ -476,9 +476,12 @@ export default function AmazonDiagnosticsPanel({
                   Supports Date Range Transactions, Sponsored Products Search Terms, FBA Inventory, Customer Returns, and Listing Quality reports.
                 </p>
                 <label className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-indigo-500">
-                  {uploading ? 'Analyzing Amazon Report...' : '+ Choose Amazon CSV File'}
+                  {uploading
+                    ? 'Syncing Amazon Report(s)...'
+                    : '+ Upload Amazon Report CSV(s)'}
                   <input
                     type="file"
+                    multiple
                     accept=".csv,.tsv,.txt"
                     onChange={handleFileUpload}
                     disabled={uploading}
