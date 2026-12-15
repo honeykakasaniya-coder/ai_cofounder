@@ -79,110 +79,110 @@ export default function AmazonDiagnosticsPanel({
     loadData();
   }, [loadData]);
 
+  const parseSingleCsv = (file: File): Promise<any[]> => {
+    return new Promise(async (resolve, reject) => {
+      try {
+        const rawText = await file.text();
+        const lines = rawText.split(/\r?\n/);
+
+        const headerIdx = lines.findIndex((line) => {
+          const lower = line.toLowerCase();
+          return (
+            (lower.includes('sku') ||
+              lower.includes('asin') ||
+              lower.includes('order id') ||
+              lower.includes('customer search term')) &&
+            (lower.includes('date') ||
+              lower.includes('sales') ||
+              lower.includes('spend') ||
+              lower.includes('quantity') ||
+              lower.includes('total') ||
+              lower.includes('reason') ||
+              lower.includes('status'))
+          );
+        });
+
+        const cleanedCsv =
+          headerIdx > 0 ? lines.slice(headerIdx).join('\n') : rawText;
+
+        Papa.parse(cleanedCsv, {
+          header: true,
+          skipEmptyLines: true,
+          complete: (results) => resolve(results.data as any[]),
+          error: (err: any) => reject(new Error(err.message)),
+        });
+      } catch (err) {
+        reject(err);
+      }
+    });
+  };
+
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
 
     setUploading(true);
     setStatusMsg(null);
 
     try {
-      const rawText = await file.text();
-      const lines = rawText.split(/\r?\n/);
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) {
+        setStatusMsg({ type: 'error', text: 'Please sign in first.' });
+        setUploading(false);
+        return;
+      }
 
-      const headerIdx = lines.findIndex((line) => {
-        const lower = line.toLowerCase();
-        return (
-          (lower.includes('sku') ||
-            lower.includes('asin') ||
-            lower.includes('order id') ||
-            lower.includes('customer search term')) &&
-          (lower.includes('date') ||
-            lower.includes('sales') ||
-            lower.includes('spend') ||
-            lower.includes('quantity') ||
-            lower.includes('total') ||
-            lower.includes('reason') ||
-            lower.includes('status'))
-        );
-      });
+      const analyzedTypes: string[] = [];
+      const errors: string[] = [];
 
-      const cleanedCsv = headerIdx > 0 ? lines.slice(headerIdx).join('\n') : rawText;
+      for (const file of files) {
+        try {
+          const rows = await parseSingleCsv(file);
+          const trimmedRows = Array.isArray(rows) ? rows.slice(0, 1500) : [];
 
-      Papa.parse(cleanedCsv, {
-        header: true,
-        skipEmptyLines: true,
-        complete: async (results) => {
-          try {
-            const {
-              data: { session },
-            } = await supabase.auth.getSession();
-            if (!session) {
-              setStatusMsg({ type: 'error', text: 'Please sign in first.' });
-              setUploading(false);
-              return;
-            }
-
-           const trimmedRows = Array.isArray(results.data)
-              ? results.data.slice(0, 1500)
-              : [];
-
-            const res = await fetch('/api/diagnostics/upload', {
-              method: 'POST',
-              headers: {
-                'Content-Type': 'application/json',
-                Authorization: `Bearer ${session.access_token}`,
-              },
-              body: JSON.stringify({ rows: trimmedRows }),
-            });
-
-            const rawBody = await res.text();
-            let data: any = {};
-            try {
-              data = rawBody ? JSON.parse(rawBody) : {};
-            } catch {
-              throw new Error(
-                `Server returned non-JSON response (HTTP ${res.status}).`
-              );
-            }
-            if (!res.ok) {
-              setStatusMsg({
-                type: 'error',
-                text: data.error || 'Could not process CSV.',
-              });
-            } else {
-              setStatusMsg({
-                type: 'success',
-                text: `Analyzed ${String(data.reportType).toUpperCase()} report! Insights updated.`,
-              });
-              await loadData();
-              if (onDiagnosticsUpdated) onDiagnosticsUpdated();
-              setTimeout(() => setShowUploadModal(false), 1200);
-            }
-          } catch (err: any) {
-            setStatusMsg({
-              type: 'error',
-              text: err.message || 'Upload failed.',
-            });
-          } finally {
-            setUploading(false);
-            e.target.value = '';
-          }
-        },
-        error: (err: any) => {
-          setStatusMsg({
-            type: 'error',
-            text: `CSV Parse Error: ${err.message}`,
+          const res = await fetch('/api/diagnostics/upload', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${session.access_token}`,
+            },
+            body: JSON.stringify({ rows: trimmedRows }),
           });
-          setUploading(false);
-        },
-      });
-    } catch (err: any) {
-      setStatusMsg({
-        type: 'error',
-        text: err.message || 'Could not read file.',
-      });
+
+          const rawBody = await res.text();
+          const data = rawBody ? JSON.parse(rawBody) : {};
+
+          if (!res.ok) {
+            errors.push(`${file.name}: ${data.error || `HTTP ${res.status}`}`);
+          } else {
+            analyzedTypes.push(String(data.reportType).toUpperCase());
+          }
+        } catch (err: any) {
+          errors.push(`${file.name}: ${err.message || 'Failed to parse'}`);
+        }
+      }
+
+      if (analyzedTypes.length > 0) {
+        setStatusMsg({
+          type: 'success',
+          text: `Synced ${analyzedTypes.join(', ')} report(s)! All metrics cached and saved.`,
+        });
+        await loadData();
+        if (onDiagnosticsUpdated) onDiagnosticsUpdated();
+        if (errors.length === 0) {
+          setTimeout(() => setShowUploadModal(false), 1200);
+        }
+      } else {
+        setStatusMsg({
+          type: 'error',
+          text: errors.join(' | ') || 'Could not process selected CSV file(s).',
+        });
+      }
+    } finally {
       setUploading(false);
+      e.target.value = '';
     }
   };
 
