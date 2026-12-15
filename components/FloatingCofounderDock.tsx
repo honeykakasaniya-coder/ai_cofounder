@@ -276,12 +276,13 @@ export default function FloatingCofounderDock({
               </div>
             ))}
             {loading && (
-              <div className="flex justify-start">
-                <div className="rounded-2xl border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-xs text-zinc-400">
-                  Analyzing store numbers...
-                </div>
-              </div>
-            )}
+  <div className="flex justify-start">
+    <div className="inline-flex items-center gap-2 rounded-2xl border border-zinc-800 bg-zinc-900/90 px-3.5 py-2.5 text-xs text-zinc-400">
+      <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-indigo-400" />
+      <span>Thinking...</span>
+    </div>
+  </div>
+)}
             <div ref={bottomRef} />
           </div>
 
