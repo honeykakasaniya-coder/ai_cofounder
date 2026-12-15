@@ -6,16 +6,60 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+async function getActiveGeminiModels(apiKey: string): Promise<string[]> {
+  const preferred = [
+    process.env.GEMINI_MODEL,
+    "gemini-3.5-flash-lite",
+    "gemini-3.5-flash",
+    "gemini-3-flash-preview",
+    "gemini-2.5-flash",
+  ].filter(Boolean) as string[];
+
+  try {
+    const listUrl = new URL(
+      "v1beta/models",
+      "https://" + "generativelanguage." + "googleapis.com"
+    );
+    listUrl.searchParams.set("key", apiKey);
+
+    const res = await fetch(listUrl.toString());
+    if (res.ok) {
+      const data = await res.json();
+      const liveFlashModels = (data.models || [])
+        .filter(
+          (m: any) =>
+            m.supportedGenerationMethods?.includes("generateContent") &&
+            typeof m.name === "string" &&
+            m.name.includes("flash") &&
+            !m.name.includes("2.5-flash-lite") &&
+            !m.name.includes("1.5")
+        )
+        .map((m: any) => m.name.replace("models/", ""));
+
+      for (const m of liveFlashModels) {
+        if (!preferred.includes(m)) {
+          preferred.push(m);
+        }
+      }
+    }
+  } catch {
+    // Fall back to preferred list if model discovery fails
+  }
+
+  return preferred;
+}
+
 async function callGemini(prompt: string, jsonMode: boolean) {
   const apiKey = process.env.GEMINI_API_KEY;
-  if (!apiKey) throw new Error("GEMINI_API_KEY is missing in environment variables.");
+  if (!apiKey) {
+    throw new Error("GEMINI_API_KEY is missing in environment variables.");
+  }
 
-  // Valid Gemini models with higher free-tier rate limits
- const models = ["gemini-2.5-flash", "gemini-2.5-flash-lite"];
+  const models = await getActiveGeminiModels(apiKey);
   let lastError = "Unknown Gemini error";
 
   for (const model of models) {
-   const endpoint = new URL(
+    const endpoint = new URL(
       `v1beta/models/${model}:generateContent`,
       "https://" + "generativelanguage." + "googleapis.com"
     );
@@ -38,7 +82,10 @@ async function callGemini(prompt: string, jsonMode: boolean) {
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
       if (text) {
         if (!jsonMode) return text;
-        const cleanJson = text.replace(/^```json\s*/i, "").replace(/```\s*$/i, "").trim();
+        const cleanJson = text
+          .replace(/^```json\s*/i, "")
+          .replace(/```\s*$/i, "")
+          .trim();
         return JSON.parse(cleanJson);
       }
     } else {
@@ -52,10 +99,17 @@ export async function POST(req: Request) {
   try {
     const authHeader = req.headers.get("authorization");
     const token = authHeader?.replace("Bearer ", "");
-    if (!token) return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    if (!token) {
+      return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
+    }
 
-    const { data: { user }, error: userError } = await supabaseAdmin.auth.getUser(token);
-    if (userError || !user) return NextResponse.json({ error: "Invalid session." }, { status: 401 });
+    const {
+      data: { user },
+      error: userError,
+    } = await supabaseAdmin.auth.getUser(token);
+    if (userError || !user) {
+      return NextResponse.json({ error: "Invalid session." }, { status: 401 });
+    }
 
     const body = await req.json();
     const mode = body.mode || "analyze";
@@ -66,11 +120,23 @@ export async function POST(req: Request) {
     }
 
     // Fetch store overview + 6-in-1 diagnostics + SKU COGS
-    const [{ data: store }, { data: diagnostics }, { data: skus }] = await Promise.all([
-      supabaseAdmin.from("store_integrations").select("*").eq("user_id", user.id).maybeSingle(),
-      supabaseAdmin.from("store_diagnostics").select("report_type, summary_json").eq("user_id", user.id),
-      supabaseAdmin.from("sku_master").select("sku, cogs, lead_time_days").eq("user_id", user.id).limit(30),
-    ]);
+    const [{ data: store }, { data: diagnostics }, { data: skus }] =
+      await Promise.all([
+        supabaseAdmin
+          .from("store_integrations")
+          .select("*")
+          .eq("user_id", user.id)
+          .maybeSingle(),
+        supabaseAdmin
+          .from("store_diagnostics")
+          .select("report_type, summary_json")
+          .eq("user_id", user.id),
+        supabaseAdmin
+          .from("sku_master")
+          .select("sku, cogs, lead_time_days")
+          .eq("user_id", user.id)
+          .limit(30),
+      ]);
 
     const contextBlock = `
 STORE METRICS: ${store ? JSON.stringify(store) : "None yet"}
@@ -95,12 +161,17 @@ SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet
     const suggestions = rawList.map((item: any, idx: number) => ({
       id: String(item.id || `sug-${idx + 1}`),
       title: String(item.title || "Optimize Store Performance"),
-      detail: String(item.detail || item.description || "Review SKU margins and ad spend."),
+      detail: String(
+        item.detail || item.description || "Review SKU margins and ad spend."
+      ),
       impact: String(item.impact || "High"),
     }));
 
     return NextResponse.json({ suggestions });
   } catch (err: any) {
-    return NextResponse.json({ error: err.message || "AI request failed." }, { status: 500 });
+    return NextResponse.json(
+      { error: err.message || "AI request failed." },
+      { status: 500 }
+    );
   }
 }
