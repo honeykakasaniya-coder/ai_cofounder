@@ -85,6 +85,7 @@ export async function POST(req: NextRequest) {
         { error: `DB Error: ${insertError.message} (${insertError.details || insertError.code})` },
         { status: 500 }
       );
+    }
     // 6b. Update top overview cards (Gross sales & Orders) when a transaction/sales report is uploaded
     if (analysis.reportType === 'transactions') {
       await supabaseAdmin.from('store_integrations').upsert(
@@ -107,7 +108,7 @@ export async function POST(req: NextRequest) {
       summary: analysis.summary,
       newSkusAdded: analysis.detectedSkus.length,
     });
-  } 
+  
 }catch (err: any) {
     console.error('Upload diagnostic error:', err);
     return NextResponse.json({ error: err.message || 'Server error processing CSV' }, { status: 500 });
