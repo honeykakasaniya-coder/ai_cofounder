@@ -677,6 +677,24 @@ export default function AmazonDiagnosticsPanel({
                         </button>
                       </div>
                     ))}
+
+                  {negativeList.length === 0 && (
+                    <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-xs text-zinc-400">
+                      <p>
+                        No wasted ad search terms detected yet. Upload a Sponsored Products Search Term CSV (or sync via SP-API) to inspect 0-order clicks.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveDrawer(null);
+                          setShowUploadModal(true);
+                        }}
+                        className="rounded-lg bg-indigo-600 px-3 py-1.5 font-medium text-white hover:bg-indigo-500"
+                      >
+                        + Upload Search Term Report
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -707,8 +725,26 @@ export default function AmazonDiagnosticsPanel({
                         >
                           Plan Reorder →
                         </button>
-                        </div>
+                      </div>
                     ))}
+
+                  {stockoutList.length === 0 && (
+                    <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-xs text-zinc-400">
+                      <p>
+                        No stockout or overstock risks detected yet. Upload an FBA Inventory CSV (or sync via SP-API) to forecast days of cover.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveDrawer(null);
+                          setShowUploadModal(true);
+                        }}
+                        className="rounded-lg bg-amber-500 px-3 py-1.5 font-semibold text-zinc-950 hover:bg-amber-400"
+                      >
+                        + Upload FBA Inventory Report
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -724,7 +760,7 @@ export default function AmazonDiagnosticsPanel({
                       >
                         <div>
                           <p className="font-mono text-sm font-semibold text-white">{r.sku}</p>
-                          <p className="mt-0.5 text-xs text-zinc-400">
+                          <p className="mt-0.5 text-xs text-amber-300">
                             {r.count} returns • Reasons: {r.reasons?.join(', ') || 'N/A'}
                           </p>
                         </div>
@@ -741,6 +777,24 @@ export default function AmazonDiagnosticsPanel({
                         </button>
                       </div>
                     ))}
+
+                  {returnList.length === 0 && (
+                    <div className="space-y-3 rounded-xl border border-zinc-800 bg-zinc-900/40 p-4 text-xs text-zinc-400">
+                      <p>
+                        No high-return SKUs or suppressed listings detected yet. Upload an FBA Customer Returns or Listing Quality CSV to inspect defects.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setActiveDrawer(null);
+                          setShowUploadModal(true);
+                        }}
+                        className="rounded-lg bg-purple-600 px-3 py-1.5 font-medium text-white hover:bg-purple-500"
+                      >
+                        + Upload Returns / Quality Report
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
             </div>
