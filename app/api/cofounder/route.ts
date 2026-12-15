@@ -8,12 +8,11 @@ const supabaseAdmin = createClient(
 
 async function getActiveGeminiModels(apiKey: string): Promise<string[]> {
   const preferred = [
-    process.env.GEMINI_MODEL,
     "gemini-3.5-flash-lite",
     "gemini-3.5-flash",
-    "gemini-3-flash-preview",
     "gemini-2.5-flash",
-  ].filter(Boolean) as string[];
+    "gemini-2.0-flash",
+  ];
 
   try {
     const listUrl = new URL(
@@ -43,7 +42,7 @@ async function getActiveGeminiModels(apiKey: string): Promise<string[]> {
       }
     }
   } catch {
-    // Fall back to preferred list if model discovery fails
+    // Proceed with preferred list
   }
 
   return preferred;
@@ -56,7 +55,7 @@ async function callGemini(prompt: string, jsonMode: boolean) {
   }
 
   const models = await getActiveGeminiModels(apiKey);
-  let lastError = "Unknown Gemini error";
+  const errors: string[] = [];
 
   for (const model of models) {
     const endpoint = new URL(
@@ -89,10 +88,11 @@ async function callGemini(prompt: string, jsonMode: boolean) {
         return JSON.parse(cleanJson);
       }
     } else {
-      lastError = data.error?.message || `HTTP ${res.status} on ${model}`;
+      errors.push(`${model}: ${data.error?.message || res.status}`);
     }
   }
-  throw new Error(lastError);
+
+  throw new Error(errors[0] || "All Gemini models failed.");
 }
 
 export async function POST(req: Request) {
