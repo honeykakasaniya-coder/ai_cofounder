@@ -6,6 +6,10 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+interface AmazonOrder {
+  OrderTotal?: { Amount?: string };
+}
+
 async function getAmazonAccessToken(refreshToken: string) {
   const res = await fetch('https://amazon.com', {
     method: 'POST',
@@ -85,12 +89,14 @@ export async function POST(request: Request) {
       throw new Error(`SP-API Orders Error: ${await ordersRes.text()}`);
     }
 
-    const ordersData = await ordersRes.json();
-    const orders = ordersData?.payload?.Orders || [];
+    const ordersData = (await ordersRes.json()) as {
+      payload?: { Orders?: AmazonOrder[] };
+    };
+    const orders = ordersData.payload?.Orders ?? [];
 
     const ordersCount = orders.length;
-    const grossSales = orders.reduce((sum: number, order: any) => {
-      const amount = parseFloat(order?.OrderTotal?.Amount || '0');
+    const grossSales = orders.reduce((sum, order) => {
+      const amount = parseFloat(order.OrderTotal?.Amount ?? '0');
       return sum + (isNaN(amount) ? 0 : amount);
     }, 0);
 
@@ -109,10 +115,15 @@ export async function POST(request: Request) {
       gross_sales: grossSales,
       orders_count: ordersCount,
     });
-  } catch (error: any) {
+  } catch (error) {
     console.error('Amazon Sync Error:', error);
     return NextResponse.json(
-      { error: error.message || 'Failed to sync Amazon store data' },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to sync Amazon store data',
+      },
       { status: 500 }
     );
   }

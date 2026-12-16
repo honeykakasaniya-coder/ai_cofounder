@@ -64,9 +64,14 @@ export async function POST(req: Request) {
       script,
       generatedAt: new Date().toISOString(),
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || 'Failed to generate morning briefing' },
+      {
+        error:
+          error instanceof Error
+            ? error.message
+            : 'Failed to generate morning briefing',
+      },
       { status: 500 }
     );
   }

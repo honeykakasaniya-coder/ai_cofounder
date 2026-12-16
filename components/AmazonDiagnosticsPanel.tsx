@@ -3,6 +3,13 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Papa from 'papaparse';
 import { createClient } from '@supabase/supabase-js';
+import type {
+  BleederSku,
+  DiagnosticSummary,
+  HighReturnSku,
+  NegativeKeywordDiagnostic,
+  StockoutRisk,
+} from '@/lib/amazonParsers';
 import ApproveNegativeKeywordsModal, {
   type WastedSearchTerm,
 } from '@/components/ApproveNegativeKeywordsModal';
@@ -44,7 +51,7 @@ export default function AmazonDiagnosticsPanel({
   isAutoSynced = false,
   lastSyncedAt = null,
 }: AmazonDiagnosticsPanelProps) {
-  const [diagnostics, setDiagnostics] = useState<Record<string, any>>({});
+  const [diagnostics, setDiagnostics] = useState<Record<string, DiagnosticSummary>>({});
   const [skus, setSkus] = useState<SkuRow[]>([]);
   const [uploading, setUploading] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
@@ -77,9 +84,9 @@ export default function AmazonDiagnosticsPanel({
     ]);
 
     if (diagRows) {
-      const mapped: Record<string, any> = {};
+      const mapped: Record<string, DiagnosticSummary> = {};
       diagRows.forEach((row) => {
-        mapped[row.report_type] = row.summary_json;
+        mapped[row.report_type] = row.summary_json as DiagnosticSummary;
       });
       setDiagnostics(mapped);
     }
@@ -90,10 +97,13 @@ export default function AmazonDiagnosticsPanel({
   }, []);
 
   useEffect(() => {
-    loadData();
+    const timer = window.setTimeout(() => {
+      void loadData();
+    }, 0);
+    return () => window.clearTimeout(timer);
   }, [loadData]);
 
-  const parseSingleCsv = (file: File): Promise<any[]> => {
+  const parseSingleCsv = (file: File): Promise<Record<string, string>[]> => {
     return new Promise(async (resolve, reject) => {
       try {
         const rawText = await file.text();
@@ -119,11 +129,11 @@ export default function AmazonDiagnosticsPanel({
         const cleanedCsv =
           headerIdx > 0 ? lines.slice(headerIdx).join('\n') : rawText;
 
-        Papa.parse(cleanedCsv, {
+        Papa.parse<Record<string, string>>(cleanedCsv, {
           header: true,
           skipEmptyLines: true,
-          complete: (results) => resolve(results.data as any[]),
-          error: (err: any) => reject(new Error(err.message)),
+          complete: (results) => resolve(results.data),
+          error: (err: Error) => reject(new Error(err.message)),
         });
       } catch (err) {
         reject(err);
@@ -173,8 +183,10 @@ export default function AmazonDiagnosticsPanel({
           } else {
             analyzedTypes.push(String(data.reportType).toUpperCase());
           }
-        } catch (err: any) {
-          errors.push(`${file.name}: ${err.message || 'Failed to parse'}`);
+        } catch (err) {
+          errors.push(
+            `${file.name}: ${err instanceof Error ? err.message : 'Failed to parse'}`
+          );
         }
       }
 
@@ -229,7 +241,7 @@ export default function AmazonDiagnosticsPanel({
 
   const copyNegativeKeywords = () => {
     const keywords = diagnostics.ads?.topNegativeKeywords
-      ?.map((k: any) => k.term)
+      ?.map((k) => k.term)
       .join('\n');
     if (!keywords) return;
     navigator.clipboard.writeText(keywords);
@@ -607,8 +619,8 @@ export default function AmazonDiagnosticsPanel({
                 <>
                   <div className="space-y-2.5">
                     {bleederList
-                      .filter((b: any) => !q || String(b.sku).toLowerCase().includes(q))
-                      .map((b: any) => (
+                        .filter((b: BleederSku) => !q || b.sku.toLowerCase().includes(q))
+                        .map((b: BleederSku) => (
                         <div
                           key={b.sku}
                           className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
@@ -725,8 +737,8 @@ export default function AmazonDiagnosticsPanel({
                   )}
 
                   {negativeList
-                    .filter((k: any) => !q || String(k.term).toLowerCase().includes(q))
-                    .map((k: any, idx: number) => (
+                    .filter((k: NegativeKeywordDiagnostic) => !q || k.term.toLowerCase().includes(q))
+                    .map((k: NegativeKeywordDiagnostic, idx: number) => (
                       <div
                         key={idx}
                         className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
@@ -775,8 +787,8 @@ export default function AmazonDiagnosticsPanel({
               {activeDrawer === 'inventory' && (
                 <div className="space-y-2.5">
                   {stockoutList
-                    .filter((s: any) => !q || String(s.sku).toLowerCase().includes(q))
-                    .map((s: any) => (
+                    .filter((s: StockoutRisk) => !q || s.sku.toLowerCase().includes(q))
+                    .map((s: StockoutRisk) => (
                       <div
                         key={s.sku}
                         className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"
@@ -825,8 +837,8 @@ export default function AmazonDiagnosticsPanel({
               {activeDrawer === 'returns' && (
                 <div className="space-y-2.5">
                   {returnList
-                    .filter((r: any) => !q || String(r.sku).toLowerCase().includes(q))
-                    .map((r: any) => (
+                    .filter((r: HighReturnSku) => !q || r.sku.toLowerCase().includes(q))
+                    .map((r: HighReturnSku) => (
                       <div
                         key={r.sku}
                         className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-4"

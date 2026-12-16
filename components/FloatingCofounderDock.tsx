@@ -14,8 +14,41 @@ interface ChatMessage {
   content: string;
 }
 
+interface SpeechRecognitionAlternativeLike {
+  transcript: string;
+}
+
+interface SpeechRecognitionEventLike {
+  results: ArrayLike<ArrayLike<SpeechRecognitionAlternativeLike>>;
+}
+
+interface SpeechRecognitionErrorEventLike {
+  error: string;
+}
+
+interface SpeechRecognitionLike {
+  lang: string;
+  interimResults: boolean;
+  maxAlternatives: number;
+  onstart: (() => void) | null;
+  onresult: ((event: SpeechRecognitionEventLike) => void) | null;
+  onerror: ((event: SpeechRecognitionErrorEventLike) => void) | null;
+  onend: (() => void) | null;
+  stop: () => void;
+  start: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+declare global {
+  interface Window {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  }
+}
+
 interface FloatingCofounderDockProps {
-  storeContext?: Record<string, any>;
+  storeContext?: Record<string, unknown>;
   externalPrompt?: string | null;
   onClearExternalPrompt?: () => void;
 }
@@ -39,7 +72,7 @@ export default function FloatingCofounderDock({
   ]);
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
-  const recognitionRef = useRef<any>(null);
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -104,12 +137,14 @@ export default function FloatingCofounderDock({
 
       setMessages((prev) => [...prev, { role: 'assistant', content: replyText }]);
       speakReply(replyText);
-    } catch (err: any) {
+    } catch (err) {
       setMessages((prev) => [
         ...prev,
         {
           role: 'assistant',
-          content: `Connection error: ${err.message || 'Please try again.'}`,
+          content: `Connection error: ${
+            err instanceof Error ? err.message : 'Please try again.'
+          }`,
         },
       ]);
     } finally {
@@ -130,7 +165,7 @@ export default function FloatingCofounderDock({
   const toggleListening = () => {
     if (typeof window === 'undefined') return;
     const SpeechRecognition =
-      (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
+      window.SpeechRecognition || window.webkitSpeechRecognition;
 
     if (!SpeechRecognition) {
       alert('Voice recognition is not supported in this browser. Please use Chrome or Edge.');
@@ -153,21 +188,21 @@ export default function FloatingCofounderDock({
       setIsOpen(true);
     };
 
-    recognition.onresult = (event: any) => {
+    recognition.onresult = (event) => {
       const transcript = event.results?.[0]?.[0]?.transcript;
       if (transcript) {
         sendMessage(transcript);
       }
     };
 
-   recognition.onerror = (event: any) => {
-  setIsListening(false);
-  if (event.error === 'audio-capture') {
-    alert('No microphone detected. Please plug in a mic or enable your input device in Windows Sound Settings.');
-  } else if (event.error === 'not-allowed') {
-    alert('Microphone access was blocked. Click the lock icon in your browser address bar and allow Microphone.');
-}
-};
+    recognition.onerror = (event) => {
+      setIsListening(false);
+      if (event.error === 'audio-capture') {
+        alert('No microphone detected. Please plug in a mic or enable your input device in Windows Sound Settings.');
+      } else if (event.error === 'not-allowed') {
+        alert('Microphone access was blocked. Click the lock icon in your browser address bar and allow Microphone.');
+      }
+    };
     recognition.onend = () => setIsListening(false);
 
     recognitionRef.current = recognition;
@@ -259,7 +294,7 @@ export default function FloatingCofounderDock({
           <div className="px-4 pt-3">
             <MorningBriefingCard
               storeId={String(storeContext.id || 'arkavio')}
-              storeName={storeContext.name || 'arkavio'}
+              storeName={String(storeContext.name || 'arkavio')}
             />
           </div>
 

@@ -83,8 +83,12 @@ export default function ApproveNegativeKeywordsModal({
 
       setResult(data);
       if (onExecuted) onExecuted(data.appliedCount, data.estimatedSavings);
-    } catch (err: any) {
-      setError(err.message || 'Could not execute negative keywords.');
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Could not execute negative keywords.'
+      );
     } finally {
       setExecuting(false);
     }

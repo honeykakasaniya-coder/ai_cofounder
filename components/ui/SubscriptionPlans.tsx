@@ -76,7 +76,11 @@ export default function SubscriptionPlans({
     const whatsappMsg = encodeURIComponent(
       `Hi CoFounder.ai! I just activated my 30-day free trial for the ${plan.name} plan (${plan.price}/mo after 30 days).`
     );
-    window.open(`https://wa.me{whatsappMsg}`, "_blank", "noopener,noreferrer");
+    window.open(
+      `https://wa.me/?text=${whatsappMsg}`,
+      "_blank",
+      "noopener,noreferrer"
+    );
   };
 
   return (

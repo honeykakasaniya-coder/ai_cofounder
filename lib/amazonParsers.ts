@@ -6,12 +6,63 @@ export interface SkuMasterInput {
 
 export interface DiagnosticResult {
   reportType: 'transactions' | 'ads' | 'inventory' | 'returns' | 'health' | 'unknown';
-  summary: Record<string, any>;
+  summary: DiagnosticSummary;
   detectedSkus: string[];
 }
 
+export interface BleederSku {
+  sku: string;
+  sales: number;
+  fees: number;
+  netProfit: number;
+  marginPct: number;
+  missingCogs: boolean;
+}
+
+export interface NegativeKeywordDiagnostic {
+  term: string;
+  clicks: number;
+  spend: number;
+}
+
+export interface StockoutRisk {
+  sku: string;
+  available: number;
+  inbound: number;
+  daysOfCover: number;
+  leadTime: number;
+}
+
+export interface HighReturnSku {
+  sku: string;
+  count: number;
+  reasons: string[];
+  comments: string[];
+}
+
+export interface DiagnosticSummary {
+  message?: string;
+  foundHeaders?: string[];
+  totalGrossSales?: number;
+  totalUnits?: number;
+  totalNetProfit?: number;
+  bleederCount?: number;
+  bleederSkus?: BleederSku[];
+  totalWastedSpend?: number;
+  wastedTermCount?: number;
+  topNegativeKeywords?: NegativeKeywordDiagnostic[];
+  stockoutCount?: number;
+  stockoutRisks?: StockoutRisk[];
+  overstockCount?: number;
+  overstockTraps?: Array<{ sku: string; available: number; daysOfCover: number }>;
+  totalReturns?: number;
+  highReturnSkus?: HighReturnSku[];
+  suppressedCount?: number;
+  suppressedListings?: Array<{ sku: string; status: string; reason: string }>;
+}
+
 // Helper to clean numbers like "₹1,250.50" or "-45.00" into standard JS numbers
-function cleanNumber(val: any): number {
+function cleanNumber(val: unknown): number {
   if (val === null || val === undefined || val === '') return 0;
   const cleaned = String(val).replace(/[^0-9.-]+/g, '');
   const parsed = parseFloat(cleaned);
@@ -19,7 +70,7 @@ function cleanNumber(val: any): number {
 }
 
 // Helper to match headers case-insensitively
-function getCol(row: Record<string, any>, possibleNames: string[]): any {
+function getCol(row: Record<string, unknown>, possibleNames: string[]): unknown {
   const keys = Object.keys(row);
   for (const name of possibleNames) {
     const found = keys.find((k) => k.trim().toLowerCase() === name.toLowerCase());
@@ -33,7 +84,7 @@ function hasAnyHeader(headers: string[], candidates: string[]): boolean {
 }
 
 export function detectAndAnalyzeReport(
-  rows: Record<string, any>[],
+  rows: Record<string, unknown>[],
   skuMasterList: SkuMasterInput[] = []
 ): DiagnosticResult {
   if (!rows || rows.length === 0) {
@@ -79,7 +130,7 @@ export function detectAndAnalyzeReport(
       skuStats[key].fees += Math.abs(sellingFees) + Math.abs(fbaFees) + Math.abs(otherFees);
     }
 
-    const bleederSkus: any[] = [];
+    const bleederSkus: BleederSku[] = [];
     let totalNetProfit = 0;
     let totalGrossSales = 0;
     let totalUnits = 0;
@@ -126,7 +177,7 @@ export function detectAndAnalyzeReport(
     hasAnyHeader(headers, ['clicks', 'spend', 'impressions'])
   ) {
     let totalWastedSpend = 0;
-    const negativeKeywords: any[] = [];
+    const negativeKeywords: NegativeKeywordDiagnostic[] = [];
 
     for (const row of rows) {
       const term = String(getCol(row, ['customer search term', 'search term', 'matched target']) || '').trim();
@@ -161,8 +212,8 @@ export function detectAndAnalyzeReport(
   // 3. FBA INVENTORY REPORT (Stockouts & Overstock Traps)
   // ---------------------------------------------------------
   if (hasAnyHeader(headers, ['afn-fulfillable-quantity', 'available', 'sellable quantity', 'afn-total-quantity'])) {
-    const stockoutRisks: any[] = [];
-    const overstockTraps: any[] = [];
+    const stockoutRisks: StockoutRisk[] = [];
+    const overstockTraps: Array<{ sku: string; available: number; daysOfCover: number }> = [];
 
     for (const row of rows) {
       const sku = String(getCol(row, ['sku', 'seller-sku', 'merchant sku']) || '').trim();
@@ -235,7 +286,7 @@ export function detectAndAnalyzeReport(
   // 5. LISTING QUALITY / ALL LISTINGS REPORT (Policy & Listing Risk)
   // ---------------------------------------------------------
   if (hasAnyHeader(headers, ['status', 'listing status']) && hasAnyHeader(headers, ['sku', 'seller-sku', 'item-name'])) {
-    const suppressedListings: any[] = [];
+    const suppressedListings: Array<{ sku: string; status: string; reason: string }> = [];
 
     for (const row of rows) {
       const sku = String(getCol(row, ['sku', 'seller-sku']) || '').trim();

@@ -14,7 +14,11 @@ export default function ConnectAmazonButton({ storeId }: { storeId?: string }) {
     const { data: { user } } = await supabase.auth.getUser();
     const userId = user?.id || '';
 
-    window.location.href = `/api/integrations/amazon/connect?region=${region}&storeId=${storeId || ''}&userId=${userId}`;
+    const connectUrl = new URL(
+      `/api/integrations/amazon/connect?region=${region}&storeId=${storeId || ''}&userId=${userId}`,
+      window.location.origin
+    );
+    window.location.href = connectUrl.toString();
   };
 
    

@@ -95,7 +95,10 @@ export async function POST(req: Request) {
 
     if (error) throw error;
     return NextResponse.json({ success: true, integration: updated });
-  } catch (err: any) {
-    return NextResponse.json({ error: err.message || "Upload failed" }, { status: 500 });
+  } catch (err) {
+    return NextResponse.json(
+      { error: err instanceof Error ? err.message : "Upload failed" },
+      { status: 500 }
+    );
   }
 }

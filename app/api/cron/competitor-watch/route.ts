@@ -67,9 +67,14 @@ export async function GET(req: Request) {
       checked: trackedItems.length,
       alertsTriggered,
     });
-  } catch (err: any) {
+  } catch (err) {
     return NextResponse.json(
-      { error: err.message || 'Competitor watch check failed' },
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Competitor watch check failed',
+      },
       { status: 500 }
     );
   }

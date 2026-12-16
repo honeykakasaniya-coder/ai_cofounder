@@ -100,9 +100,12 @@ export async function GET(req: Request) {
       preview: digestMessage,
       delivery: deliveryResults,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || 'Failed to run daily digest' },
+      {
+        error:
+          error instanceof Error ? error.message : 'Failed to run daily digest',
+      },
       { status: 500 }
     );
   }

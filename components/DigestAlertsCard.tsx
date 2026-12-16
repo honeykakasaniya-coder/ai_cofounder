@@ -49,8 +49,11 @@ export default function DigestAlertsCard({
 
       if (error) throw error;
       setStatus({ type: 'success', text: 'Daily 8:00 AM Slack digest saved!' });
-    } catch (err: any) {
-      setStatus({ type: 'error', text: err.message || 'Failed to save webhook.' });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Failed to save webhook.',
+      });
     } finally {
       setSaving(false);
     }
@@ -72,8 +75,11 @@ export default function DigestAlertsCard({
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Failed to send test alert');
       setStatus({ type: 'success', text: 'Test digest sent! Check your Slack channel.' });
-    } catch (err: any) {
-      setStatus({ type: 'error', text: err.message || 'Could not reach Slack.' });
+    } catch (err) {
+      setStatus({
+        type: 'error',
+        text: err instanceof Error ? err.message : 'Could not reach Slack.',
+      });
     } finally {
       setTesting(false);
     }

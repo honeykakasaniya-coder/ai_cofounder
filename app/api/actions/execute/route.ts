@@ -82,9 +82,9 @@ export async function POST(req: Request) {
       bulkUploadCsv,
       logId: logRow?.id,
     });
-  } catch (error: any) {
+  } catch (error) {
     return NextResponse.json(
-      { error: error.message || 'Failed to execute action' },
+      { error: error instanceof Error ? error.message : 'Failed to execute action' },
       { status: 500 }
     );
   }

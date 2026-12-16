@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { Eye, Plus, AlertTriangle, CheckCircle2, TrendingUp, Loader2, Trash2 } from 'lucide-react';
 import { createClient } from '@supabase/supabase-js';
 
@@ -32,19 +32,29 @@ export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardPr
   const [compPrice, setCompPrice] = useState('');
   const [adding, setAdding] = useState(false);
 
-  const loadTrackedAsins = async () => {
-    if (!storeId) return;
+  const fetchTrackedAsins = useCallback(async () => {
+    if (!storeId) return [];
     const { data } = await supabase
       .from('tracked_asins')
       .select('*')
       .eq('store_id', storeId)
       .order('created_at', { ascending: false });
-    if (data) setItems(data);
-  };
+    return (data ?? []) as TrackedAsin[];
+  }, [storeId]);
 
   useEffect(() => {
-    loadTrackedAsins();
-  }, [storeId]);
+    let active = true;
+    void fetchTrackedAsins().then((trackedAsins) => {
+      if (active) setItems(trackedAsins);
+    });
+    return () => {
+      active = false;
+    };
+  }, [fetchTrackedAsins]);
+
+  const loadTrackedAsins = async () => {
+    setItems(await fetchTrackedAsins());
+  };
 
   const handleAddAsin = async (e: React.FormEvent) => {
     e.preventDefault();

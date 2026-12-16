@@ -2,6 +2,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { detectAndAnalyzeReport } from '@/lib/amazonParsers';
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
 // Initialize Supabase Admin Client (bypasses RLS safely on the server after verifying user token)
 const supabaseAdmin = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -24,10 +28,11 @@ export async function POST(req: NextRequest) {
     }
 
     // 2. Read the parsed CSV rows sent from the dashboard frontend
-    const body = await req.json();
-    const rows = body.rows;
+    const body: unknown = await req.json();
+    const rawRows = isRecord(body) && Array.isArray(body.rows) ? body.rows : [];
+    const rows = rawRows.filter(isRecord);
 
-    if (!Array.isArray(rows) || rows.length === 0) {
+    if (rows.length === 0 || rows.length !== rawRows.length) {
       return NextResponse.json({ error: 'No CSV rows received' }, { status: 400 });
     }
 
@@ -109,8 +114,16 @@ export async function POST(req: NextRequest) {
       newSkusAdded: analysis.detectedSkus.length,
     });
   
-}catch (err: any) {
+}catch (err) {
     console.error('Upload diagnostic error:', err);
-    return NextResponse.json({ error: err.message || 'Server error processing CSV' }, { status: 500 });
+    return NextResponse.json(
+      {
+        error:
+          err instanceof Error
+            ? err.message
+            : 'Server error processing CSV',
+      },
+      { status: 500 }
+    );
   }
 }

@@ -40,7 +40,7 @@ export default function CogsUploadModal({
     setMessage(null);
 
     try {
-      let rowsToUpsert: { store_id: string; sku: string; cogs: number; lead_time_days: number }[] = [];
+      const rowsToUpsert: { store_id: string; sku: string; cogs: number; lead_time_days: number }[] = [];
 
       if (mode === 'single') {
         if (!sku.trim() || !cogs) throw new Error('Please enter both SKU and COGS.');
@@ -86,8 +86,12 @@ export default function CogsUploadModal({
         onClose();
         setMessage(null);
       }, 1200);
-    } catch (err: any) {
-      setMessage({ type: 'error', text: err.message || 'Failed to save SKU settings.' });
+    } catch (err) {
+      setMessage({
+        type: 'error',
+        text:
+          err instanceof Error ? err.message : 'Failed to save SKU settings.',
+      });
     } finally {
       setLoading(false);
     }

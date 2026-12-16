@@ -6,6 +6,17 @@ const supabaseAdmin = createClient(
   process.env.SUPABASE_SERVICE_ROLE_KEY!
 );
 
+interface GeminiResponse {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: string }> };
+  }>;
+  error?: { message?: string };
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
 async function getActiveGeminiModels(apiKey: string): Promise<string[]> {
   const preferred = [
     "gemini-3.5-flash-lite",
@@ -23,17 +34,29 @@ async function getActiveGeminiModels(apiKey: string): Promise<string[]> {
 
     const res = await fetch(listUrl.toString());
     if (res.ok) {
-      const data = await res.json();
-      const liveFlashModels = (data.models || [])
+      const data: unknown = await res.json();
+      const models =
+        isRecord(data) && Array.isArray(data.models) ? data.models : [];
+      const liveFlashModels = models
         .filter(
-          (m: any) =>
-            m.supportedGenerationMethods?.includes("generateContent") &&
-            typeof m.name === "string" &&
-            m.name.includes("flash") &&
-            !m.name.includes("2.5-flash-lite") &&
-            !m.name.includes("1.5")
+          (
+            model
+          ): model is {
+            name: string;
+            supportedGenerationMethods: string[];
+          } =>
+            isRecord(model) &&
+            typeof model.name === "string" &&
+            Array.isArray(model.supportedGenerationMethods) &&
+            model.supportedGenerationMethods.every(
+              (method): method is string => typeof method === "string"
+            ) &&
+            model.supportedGenerationMethods.includes("generateContent") &&
+            model.name.includes("flash") &&
+            !model.name.includes("2.5-flash-lite") &&
+            !model.name.includes("1.5")
         )
-        .map((m: any) => m.name.replace("models/", ""));
+        .map((model) => model.name.replace("models/", ""));
 
       for (const m of liveFlashModels) {
         if (!preferred.includes(m)) {
@@ -76,7 +99,7 @@ async function callGemini(prompt: string, jsonMode: boolean) {
       }),
     });
 
-    const data = await res.json();
+    const data = (await res.json()) as GeminiResponse;
     if (res.ok) {
       const text = data.candidates?.[0]?.content?.parts?.[0]?.text;
       if (text) {
@@ -111,8 +134,12 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid session." }, { status: 401 });
     }
 
-    const body = await req.json();
-    const mode = body.mode || "analyze";
+    const requestBody: unknown = await req.json();
+    if (!isRecord(requestBody)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    const body = requestBody;
+    const mode = typeof body.mode === "string" ? body.mode : "analyze";
 
     // Handle "Approve move" button
     if (mode === "apply") {
@@ -147,7 +174,15 @@ SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet
     // Handle AI Co-Founder Chat
     if (mode === "chat") {
       const history = Array.isArray(body.messages)
-        ? body.messages.map((m: any) => `${m.role}: ${m.content}`).join("\n")
+        ? body.messages
+            .filter(isRecord)
+            .map(
+              (message) =>
+                `${typeof message.role === "string" ? message.role : "unknown"}: ${
+                  typeof message.content === "string" ? message.content : ""
+                }`
+            )
+            .join("\n")
         : "";
       const chatPrompt = `You are an elite Amazon FBA AI Co-Founder. Use the seller's real store diagnostics below to answer concisely with specific SKUs, numbers, and actionable steps.\n${contextBlock}\nCONVERSATION:\n${history}`;
       const reply = await callGemini(chatPrompt, false);
@@ -157,20 +192,29 @@ SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet
     // Default: mode === "analyze" (Actionable Suggestions cards)
     const analyzePrompt = `You are an expert e-commerce AI Co-Founder. Based on this store and diagnostic data:\n${contextBlock}\nReturn ONLY a JSON object with a "suggestions" array of 3 actionable steps. Each object MUST have: "id" (string), "title" (string), "detail" (1-2 sentences citing real SKUs/numbers), and "impact" ("High" | "Medium").`;
     const result = await callGemini(analyzePrompt, true);
-    const rawList = Array.isArray(result) ? result : result?.suggestions || [];
-    const suggestions = rawList.map((item: any, idx: number) => ({
-      id: String(item.id || `sug-${idx + 1}`),
-      title: String(item.title || "Optimize Store Performance"),
-      detail: String(
-        item.detail || item.description || "Review SKU margins and ad spend."
-      ),
-      impact: String(item.impact || "High"),
-    }));
+    const rawList = Array.isArray(result)
+      ? result
+      : isRecord(result) && Array.isArray(result.suggestions)
+        ? result.suggestions
+        : [];
+    const suggestions = rawList.map((item, idx) => {
+      const suggestion = isRecord(item) ? item : {};
+      return {
+        id: String(suggestion.id || `sug-${idx + 1}`),
+        title: String(suggestion.title || "Optimize Store Performance"),
+        detail: String(
+          suggestion.detail ||
+            suggestion.description ||
+            "Review SKU margins and ad spend."
+        ),
+        impact: String(suggestion.impact || "High"),
+      };
+    });
 
     return NextResponse.json({ suggestions });
-  } catch (err: any) {
+  } catch (err) {
     return NextResponse.json(
-      { error: err.message || "AI request failed." },
+      { error: err instanceof Error ? err.message : "AI request failed." },
       { status: 500 }
     );
   }
