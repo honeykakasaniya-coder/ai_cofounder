@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { createClient } from '@supabase/supabase-js';
+import MorningBriefingCard from '@/components/MorningBriefingCard';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -253,6 +254,13 @@ export default function FloatingCofounderDock({
                 —
               </button>
             </div>
+          </div>
+
+          <div className="px-4 pt-3">
+            <MorningBriefingCard
+              storeId={String(storeContext.id || 'arkavio')}
+              storeName={storeContext.name || 'arkavio'}
+            />
           </div>
 
           {/* Messages */}

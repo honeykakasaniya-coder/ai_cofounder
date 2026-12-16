@@ -3,6 +3,9 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Papa from 'papaparse';
 import { createClient } from '@supabase/supabase-js';
+import ApproveNegativeKeywordsModal, {
+  type WastedSearchTerm,
+} from '@/components/ApproveNegativeKeywordsModal';
 
 const supabase = createClient(
   process.env.NEXT_PUBLIC_SUPABASE_URL!,
@@ -16,7 +19,16 @@ interface SkuRow {
   lead_time_days: number;
 }
 
+interface NegativeKeywordData {
+  term: string;
+  spend: number;
+  clicks: number;
+  campaignName?: string;
+  adGroupName?: string;
+}
+
 interface AmazonDiagnosticsPanelProps {
+  storeId: string;
   onDiagnosticsUpdated?: () => void;
   onAskAi?: (prompt: string) => void;
   isAutoSynced?: boolean;
@@ -26,6 +38,7 @@ interface AmazonDiagnosticsPanelProps {
 type ModuleType = 'transactions' | 'ads' | 'inventory' | 'returns' | null;
 
 export default function AmazonDiagnosticsPanel({
+  storeId,
   onDiagnosticsUpdated,
   onAskAi,
   isAutoSynced = false,
@@ -35,6 +48,7 @@ export default function AmazonDiagnosticsPanel({
   const [skus, setSkus] = useState<SkuRow[]>([]);
   const [uploading, setUploading] = useState(false);
   const [showUploadModal, setShowUploadModal] = useState(false);
+  const [isNegKeywordModalOpen, setIsNegKeywordModalOpen] = useState(false);
   const [activeDrawer, setActiveDrawer] = useState<ModuleType>(null);
   const [searchQuery, setSearchQuery] = useState('');
   const [statusMsg, setStatusMsg] = useState<{
@@ -231,9 +245,40 @@ export default function AmazonDiagnosticsPanel({
   };
 
   const bleederList = diagnostics.transactions?.bleederSkus || [];
-  const negativeList = diagnostics.ads?.topNegativeKeywords || [];
+  const negativeList: NegativeKeywordData[] = diagnostics.ads?.topNegativeKeywords || [];
   const stockoutList = diagnostics.inventory?.stockoutRisks || [];
   const returnList = diagnostics.returns?.highReturnSkus || [];
+  const negativeKeywordCandidates: WastedSearchTerm[] = diagnostics.ads
+    ? negativeList.slice(0, 5).map((keyword) => ({
+        searchTerm: keyword.term,
+        campaignName: keyword.campaignName || 'Sponsored Products campaign',
+        adGroupName: keyword.adGroupName || 'Search terms',
+        wastedSpend: Number(keyword.spend) || 0,
+        clicks: Number(keyword.clicks) || 0,
+      }))
+    : [
+        {
+          searchTerm: 'free product samples',
+          campaignName: 'Sample Sponsored Products campaign',
+          adGroupName: 'Sample search terms',
+          wastedSpend: 850,
+          clicks: 12,
+        },
+        {
+          searchTerm: 'product repair service',
+          campaignName: 'Sample Sponsored Products campaign',
+          adGroupName: 'Sample search terms',
+          wastedSpend: 640,
+          clicks: 9,
+        },
+        {
+          searchTerm: 'used product replacement parts',
+          campaignName: 'Sample Sponsored Products campaign',
+          adGroupName: 'Sample search terms',
+          wastedSpend: 520,
+          clicks: 7,
+        },
+      ];
 
   const q = searchQuery.trim().toLowerCase();
 
@@ -351,9 +396,21 @@ export default function AmazonDiagnosticsPanel({
               No ads report yet. Import a Sponsored Products Search Term CSV to detect wasted clicks.
             </p>
           )}
-          <div className="mt-4 flex items-center justify-between border-t border-zinc-800/80 pt-3 text-xs font-medium text-indigo-400">
-            <span>View all wasted search terms</span>
-            <span className="transition-transform group-hover:translate-x-1">→</span>
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-zinc-800/80 pt-3">
+            <div className="flex items-center gap-1 text-xs font-medium text-indigo-400">
+              <span>View all wasted search terms</span>
+              <span className="transition-transform group-hover:translate-x-1">→</span>
+            </div>
+            <button
+              type="button"
+              onClick={(event) => {
+                event.stopPropagation();
+                setIsNegKeywordModalOpen(true);
+              }}
+              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+            >
+              Apply Negative Keywords to Amazon
+            </button>
           </div>
         </article>
 
@@ -639,6 +696,19 @@ export default function AmazonDiagnosticsPanel({
               {/* 2. ADS DRAWER */}
               {activeDrawer === 'ads' && (
                 <div className="space-y-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-3.5">
+                    <p className="text-xs text-emerald-200">
+                      Review wasted search terms and approve negative keywords for Amazon.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setIsNegKeywordModalOpen(true)}
+                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                    >
+                      Apply Negative Keywords to Amazon
+                    </button>
+                  </div>
+
                   {negativeList.length > 0 && (
                     <div className="flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-500/10 p-3.5">
                       <p className="text-xs text-indigo-200">
@@ -804,6 +874,13 @@ export default function AmazonDiagnosticsPanel({
           </div>
         </div>
       )}
+
+      <ApproveNegativeKeywordsModal
+        isOpen={isNegKeywordModalOpen}
+        onClose={() => setIsNegKeywordModalOpen(false)}
+        storeId={storeId}
+        candidates={negativeKeywordCandidates}
+      />
     </section>
   );
 }

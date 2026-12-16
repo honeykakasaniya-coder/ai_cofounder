@@ -3,6 +3,14 @@
     {
       "path": "/api/integrations/amazon/sync-all",
       "schedule": "30 0 * * *"
+    },
+    {
+      "path": "/api/cron/daily-digest",
+      "schedule": "30 2 * * *"
+    },
+    {
+      "path": "/api/cron/competitor-watch",
+      "schedule": "0 */6 * * *"
     }
   ]
 }

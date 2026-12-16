@@ -30,12 +30,38 @@ import {
 } from "@/lib/supabase/client";
 import AmazonDiagnosticsPanel from "@/components/AmazonDiagnosticsPanel";
 import FloatingCofounderDock from "@/components/FloatingCofounderDock";
+import CogsUploadModal from "@/components/CogsUploadModal";
+import DigestAlertsCard from "@/components/DigestAlertsCard";
+import CompetitorAlertsCard from "@/components/CompetitorAlertsCard";
+import SalesProfitChart, {
+  type DailyMetricPoint,
+} from "@/components/SalesProfitChart";
 
 type Store = {
+  id: string;
   name: string;
   platform: StorePlatform;
   url: string | null;
 };
+
+type StoreIntegration = Record<string, unknown> & {
+  store_id?: string | null;
+  refresh_token?: string | null;
+  last_synced_at?: string | null;
+  is_connected?: boolean | null;
+  gross_sales?: number | string | null;
+  orders_count?: number | string | null;
+  conversion_rate?: number | string | null;
+  marketing_roas?: number | string | null;
+  daily_metrics?: unknown;
+  daily_sales?: unknown;
+  sales_data?: unknown;
+  daily_data?: unknown;
+  net_profit?: number | string | null;
+  total_net_profit?: number | string | null;
+};
+
+type DateRange = "7D" | "30D" | "90D";
 
 type Suggestion = {
   id: string;
@@ -59,6 +85,14 @@ function isSuggestion(value: unknown): value is Suggestion {
   );
 }
 
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function isSuggestionArray(value: unknown): value is Suggestion[] {
+  return Array.isArray(value) && value.every(isSuggestion);
+}
+
 const demoMetrics = {
   revenue: "₹24,860",
   orders: "438",
@@ -75,7 +109,7 @@ export default function DashboardPage() {
   const [store, setStore] = useState<Store | null>(null);
   const [loadingStore, setLoadingStore] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
-  const [integration, setIntegration] = useState<any>(null);
+  const [integration, setIntegration] = useState<StoreIntegration | null>(null);
   const [autoSyncing, setAutoSyncing] = useState(false);
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -86,6 +120,8 @@ export default function DashboardPage() {
   const [applyError, setApplyError] = useState<string | null>(null);
 
   const [dockPrompt, setDockPrompt] = useState<string | null>(null);
+  const [isCogsModalOpen, setIsCogsModalOpen] = useState(false);
+  const [dateRange, setDateRange] = useState<DateRange>("7D");
 
   const demoMode = store?.platform === "Demo Store";
 
@@ -106,12 +142,17 @@ export default function DashboardPage() {
       },
       body: JSON.stringify(payload),
     });
-    const result: any = await response.json();
-    if (!response.ok) throw new Error(result?.error || "AI request failed.");
+    const result: unknown = await response.json();
+    if (!isRecord(result)) throw new Error("Invalid AI response.");
+    if (!response.ok) {
+      const message =
+        typeof result.error === "string" ? result.error : "AI request failed.";
+      throw new Error(message);
+    }
     return result;
   }, []);
 
-  const integrationRef = useRef<any>(null);
+  const integrationRef = useRef<StoreIntegration | null>(null);
   const hasFetchedRef = useRef(false);
 
   useEffect(() => {
@@ -129,10 +170,7 @@ export default function DashboardPage() {
           store: storeContext,
           metrics: integrationRef.current || {},
         });
-        if (
-          !Array.isArray(result?.suggestions) ||
-          !result.suggestions.every(isSuggestion)
-        ) {
+        if (!isSuggestionArray(result.suggestions)) {
           throw new Error("Invalid store suggestions.");
         }
         setSuggestions(result.suggestions);
@@ -176,8 +214,9 @@ export default function DashboardPage() {
           .eq("platform", "amazon")
           .maybeSingle();
         if (updatedInt) {
-          setIntegration(updatedInt);
-          integrationRef.current = updatedInt;
+          const updatedIntegration = updatedInt as StoreIntegration;
+          setIntegration(updatedIntegration);
+          integrationRef.current = updatedIntegration;
         }
       }
     } catch {
@@ -203,7 +242,7 @@ export default function DashboardPage() {
         }
         const { data, error } = await supabase
           .from("stores")
-          .select("store_name, platform, store_url")
+          .select("id, store_name, platform, store_url")
           .eq("user_id", user.id)
           .maybeSingle();
         if (error) throw error;
@@ -213,6 +252,7 @@ export default function DashboardPage() {
         }
         if (active) {
           const connectedStore = {
+            id: data.id,
             name: data.store_name,
             platform: data.platform,
             url: data.store_url,
@@ -227,7 +267,7 @@ export default function DashboardPage() {
             .maybeSingle();
 
           if (intData) {
-            const row = intData as Record<string, any>;
+            const row = intData as StoreIntegration;
             setIntegration(row);
             integrationRef.current = row;
 
@@ -306,6 +346,8 @@ export default function DashboardPage() {
     );
   }
 
+  const storeId = String(integration?.store_id || store.id);
+  const storeName = store.name;
   const hasAutoSyncToken = Boolean(integration?.refresh_token);
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
 
@@ -351,6 +393,55 @@ export default function DashboardPage() {
       icon: ArrowUpRight,
     },
   ];
+
+  const daysInRange = Number.parseInt(dateRange, 10);
+  const rawDailyData =
+    integration?.daily_metrics ??
+    integration?.daily_sales ??
+    integration?.sales_data ??
+    integration?.daily_data;
+
+  let chartData: DailyMetricPoint[] = [];
+  if (Array.isArray(rawDailyData)) {
+    chartData = rawDailyData
+      .flatMap((point: unknown) => {
+        if (!isRecord(point)) return [];
+        const date = String(point.date || point.day || point.period || "");
+        if (!date) return [];
+        return [{
+          date,
+          grossSales: Number(
+            point.grossSales ?? point.gross_sales ?? point.sales ?? point.revenue ?? 0
+          ),
+          netProfit: Number(point.netProfit ?? point.net_profit ?? point.profit ?? 0),
+        }];
+      })
+      .sort((a, b) => a.date.localeCompare(b.date))
+      .slice(-daysInRange);
+  }
+
+  if (chartData.length === 0) {
+    const totalSales = demoMode
+      ? 24860
+      : Number(integration?.gross_sales || 0);
+    const totalProfit = demoMode
+      ? 6215
+      : Number(integration?.net_profit || integration?.total_net_profit || totalSales * 0.2);
+    const now = new Date();
+    chartData = Array.from({ length: daysInRange }, (_, index) => {
+      const date = new Date(now);
+      date.setDate(now.getDate() - (daysInRange - 1 - index));
+      const weight = 0.8 + ((index * 7) % 5) * 0.1;
+      return {
+        date: date.toLocaleDateString("en-IN", {
+          day: "2-digit",
+          month: "short",
+        }),
+        grossSales: Math.round((totalSales / daysInRange) * weight),
+        netProfit: Math.round((totalProfit / daysInRange) * weight),
+      };
+    });
+  }
 
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-300">
@@ -462,8 +553,15 @@ export default function DashboardPage() {
             ))}
           </section>
 
+          <SalesProfitChart
+            data={chartData}
+            range={dateRange}
+            onRangeChange={setDateRange}
+          />
+
           <div id="diagnostics">
             <AmazonDiagnosticsPanel
+              storeId={String(integration?.store_id || store.id)}
               isAutoSynced={hasAutoSyncToken}
               lastSyncedAt={integration?.last_synced_at || null}
               onAskAi={(promptText) => setDockPrompt(promptText)}
@@ -481,8 +579,9 @@ export default function DashboardPage() {
                     .eq("platform", "amazon")
                     .maybeSingle();
                   if (intData) {
-                    setIntegration(intData);
-                    integrationRef.current = intData;
+                    const row = intData as StoreIntegration;
+                    setIntegration(row);
+                    integrationRef.current = row;
                   }
                 }
                 void analyzeStore(store);
@@ -526,6 +625,26 @@ export default function DashboardPage() {
               )}
 
               <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-medium text-white">
+                      Upload SKU COGS and Lead Times
+                    </h3>
+                    <span className="rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[11px] text-violet-300">
+                      High impact
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">
+                    Add unit costs and replenishment lead times to unlock accurate net profit and stockout calculations.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsCogsModalOpen(true)}
+                    className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-zinc-950"
+                  >
+                    Upload SKU COGS
+                  </button>
+                </div>
                 {suggestions.length === 0 ? (
                   <p className="py-6 text-xs text-zinc-500">
                     Import an Amazon report via Data Sources above to generate SKU-specific profit and ad recommendations.
@@ -572,8 +691,20 @@ export default function DashboardPage() {
               </div>
             </article>
           </section>
+
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
+            <DigestAlertsCard storeId={storeId} storeName={storeName} />
+            <CompetitorAlertsCard storeId={storeId} />
+          </div>
         </main>
       </div>
+
+      <CogsUploadModal
+        isOpen={isCogsModalOpen}
+        onClose={() => setIsCogsModalOpen(false)}
+        storeId={String(integration?.store_id || store.id)}
+        onSuccess={() => void analyzeStore(store)}
+      />
 
       {/* Floating Bottom-Right Voice + Text AI Co-Founder Dock */}
       <FloatingCofounderDock
