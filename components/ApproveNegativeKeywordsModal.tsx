@@ -16,6 +16,7 @@ interface ApproveNegativeKeywordsModalProps {
   onClose: () => void;
   storeId: string;
   candidates: WastedSearchTerm[];
+  onBeforeExecute: () => Promise<boolean>;
   onExecuted?: (appliedCount: number, savedAmount: number) => void;
 }
 
@@ -24,6 +25,7 @@ export default function ApproveNegativeKeywordsModal({
   onClose,
   storeId,
   candidates,
+  onBeforeExecute,
   onExecuted,
 }: ApproveNegativeKeywordsModalProps) {
   const [selectedTerms, setSelectedTerms] = useState<Record<string, boolean>>(() =>
@@ -65,6 +67,7 @@ export default function ApproveNegativeKeywordsModal({
     setError(null);
 
     try {
+      if (!(await onBeforeExecute())) return;
       const res = await fetch('/api/actions/execute', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -189,6 +192,11 @@ export default function ApproveNegativeKeywordsModal({
                       ? 'Applying...'
                       : `Apply ${activeList.length} Negative Keyword${activeList.length === 1 ? '' : 's'}`}
                   </span>
+                  {!executing && (
+                    <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
+                      2 cr
+                    </span>
+                  )}
                 </button>
               </div>
             </div>

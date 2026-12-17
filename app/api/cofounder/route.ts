@@ -177,6 +177,47 @@ STORE METRICS: ${store ? JSON.stringify(store) : "None yet"}
 SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet"}
 `;
 
+    if (mode === "review-reply" || mode === "listing-seo") {
+      const productDetails =
+        typeof body.productDetails === "string" ? body.productDetails.trim() : "";
+      if (!productDetails) {
+        return NextResponse.json(
+          { error: "Add review or product details to continue." },
+          { status: 400 }
+        );
+      }
+
+      if (mode === "review-reply") {
+        const result = await callGemini(
+          `You are a professional Amazon seller's customer support writer. Draft one concise, empathetic, policy-compliant public response to the customer's review. Do not promise refunds or request personal information. Use the product context if supplied. Return only the reply text.\nSTORE CONTEXT:\n${contextBlock}\nREVIEW AND PRODUCT DETAILS:\n${productDetails}`,
+          false
+        );
+        return NextResponse.json({ result: result.trim() });
+      }
+
+      const rawResult = await callGemini(
+        `You are an Amazon listing SEO specialist. Generate a compliant, readable listing from the product details. Return JSON with exactly these fields: "title" (SEO title), "bullets" (array of exactly 5 concise feature bullets), and "keywords" (space-separated backend search terms; no commas or repeated terms). Do not invent certifications, measurements, or claims absent from the source details.\nSTORE CONTEXT:\n${contextBlock}\nPRODUCT DETAILS:\n${productDetails}`,
+        true
+      );
+      if (
+        !isRecord(rawResult) ||
+        typeof rawResult.title !== "string" ||
+        !Array.isArray(rawResult.bullets) ||
+        rawResult.bullets.length !== 5 ||
+        !rawResult.bullets.every((bullet) => typeof bullet === "string") ||
+        typeof rawResult.keywords !== "string"
+      ) {
+        throw new Error("The generated SEO listing did not contain all required fields.");
+      }
+      return NextResponse.json({
+        result: {
+          title: rawResult.title,
+          bullets: rawResult.bullets,
+          keywords: rawResult.keywords,
+        },
+      });
+    }
+
     // Handle AI Co-Founder Chat
     if (mode === "chat") {
       const history = Array.isArray(body.messages)

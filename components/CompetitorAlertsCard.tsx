@@ -22,15 +22,20 @@ interface TrackedAsin {
 
 interface CompetitorAlertsCardProps {
   storeId: string;
+  onTrackAsin: () => Promise<boolean>;
 }
 
-export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardProps) {
+export default function CompetitorAlertsCard({
+  storeId,
+  onTrackAsin,
+}: CompetitorAlertsCardProps) {
   const [items, setItems] = useState<TrackedAsin[]>([]);
   const [myAsin, setMyAsin] = useState('');
   const [compAsin, setCompAsin] = useState('');
   const [myPrice, setMyPrice] = useState('');
   const [compPrice, setCompPrice] = useState('');
   const [adding, setAdding] = useState(false);
+  const [addError, setAddError] = useState<string | null>(null);
 
   const fetchTrackedAsins = useCallback(async () => {
     if (!storeId) return [];
@@ -60,6 +65,20 @@ export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardPr
     e.preventDefault();
     if (!myAsin.trim() || !compAsin.trim()) return;
     setAdding(true);
+    setAddError(null);
+
+    try {
+      if (!(await onTrackAsin())) {
+        setAdding(false);
+        return;
+      }
+    } catch (error) {
+      setAddError(
+        error instanceof Error ? error.message : 'Could not track this ASIN.',
+      );
+      setAdding(false);
+      return;
+    }
 
     const mine = parseFloat(myPrice || '0');
     const theirs = parseFloat(compPrice || '0');
@@ -72,7 +91,7 @@ export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardPr
       alertMessage = `Competitor (${compAsin.trim().toUpperCase()}) is ${pct}% cheaper (₹${theirs} vs ₹${mine}) — Consider a limited-time coupon.`;
     }
 
-    await supabase.from('tracked_asins').insert({
+    const { error } = await supabase.from('tracked_asins').insert({
       store_id: storeId,
       my_asin: myAsin.trim().toUpperCase(),
       competitor_asin: compAsin.trim().toUpperCase(),
@@ -82,6 +101,11 @@ export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardPr
       alert_status: alertStatus,
       alert_message: alertMessage,
     });
+    if (error) {
+      setAddError(error.message);
+      setAdding(false);
+      return;
+    }
 
     setMyAsin('');
     setCompAsin('');
@@ -149,8 +173,14 @@ export default function CompetitorAlertsCard({ storeId }: CompetitorAlertsCardPr
         >
           {adding ? <Loader2 className="h-3.5 w-3.5 animate-spin" /> : <Plus className="h-3.5 w-3.5" />}
           <span>Track ASIN</span>
+          <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-purple-100">
+            3 cr
+          </span>
         </button>
       </form>
+      {addError && (
+        <p className="mt-2 text-xs text-rose-300">{addError}</p>
+      )}
 
       {/* Tracked ASINs List */}
       <div className="mt-4 space-y-2">

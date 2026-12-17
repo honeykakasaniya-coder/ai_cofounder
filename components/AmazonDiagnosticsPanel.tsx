@@ -38,6 +38,7 @@ interface AmazonDiagnosticsPanelProps {
   storeId: string;
   onDiagnosticsUpdated?: () => void;
   onAskAi?: (prompt: string) => void;
+  onApplyNegativeKeywords: () => Promise<boolean>;
   isAutoSynced?: boolean;
   lastSyncedAt?: string | null;
 }
@@ -48,6 +49,7 @@ export default function AmazonDiagnosticsPanel({
   storeId,
   onDiagnosticsUpdated,
   onAskAi,
+  onApplyNegativeKeywords,
   isAutoSynced = false,
   lastSyncedAt = null,
 }: AmazonDiagnosticsPanelProps) {
@@ -422,6 +424,9 @@ export default function AmazonDiagnosticsPanel({
               className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
             >
               Apply Negative Keywords to Amazon
+              <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
+                2 cr
+              </span>
             </button>
           </div>
         </article>
@@ -718,6 +723,9 @@ export default function AmazonDiagnosticsPanel({
                       className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
                     >
                       Apply Negative Keywords to Amazon
+                      <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
+                        2 cr
+                      </span>
                     </button>
                   </div>
 
@@ -892,6 +900,7 @@ export default function AmazonDiagnosticsPanel({
         onClose={() => setIsNegKeywordModalOpen(false)}
         storeId={storeId}
         candidates={negativeKeywordCandidates}
+        onBeforeExecute={onApplyNegativeKeywords}
       />
     </section>
   );

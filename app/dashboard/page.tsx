@@ -24,7 +24,6 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
-import type { ReactNode } from "react";
 import {
   createSupabaseBrowserClient,
   type StorePlatform,
@@ -34,9 +33,16 @@ import FloatingCofounderDock from "@/components/FloatingCofounderDock";
 import CogsUploadModal from "@/components/CogsUploadModal";
 import DigestAlertsCard from "@/components/DigestAlertsCard";
 import CompetitorAlertsCard from "@/components/CompetitorAlertsCard";
+import CreditUpgradeModal from "@/components/CreditUpgradeModal";
+import CreditConfirmationModal from "@/components/CreditConfirmationModal";
 import SalesProfitChart, {
   type DailyMetricPoint,
 } from "@/components/SalesProfitChart";
+import {
+  consumeCredits,
+  type CreditConfirmationDecision,
+  type CreditConfirmationRequest,
+} from "@/lib/credits";
 
 type Store = {
   id: string;
@@ -51,6 +57,7 @@ type Subscription = {
   trial_ends_at: string | null;
   ai_messages_used: number;
   ai_messages_limit: number;
+  bonus_credits: number | null;
   max_stores: number;
 };
 
@@ -114,35 +121,6 @@ function getErrorMessage(value: unknown, fallback: string) {
   return value instanceof Error ? value.message : fallback;
 }
 
-function PlanFeatureLock({
-  locked,
-  children,
-}: {
-  locked: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <div className="relative">
-      {children}
-      {locked && (
-        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border border-zinc-700/70 bg-zinc-950/75 p-5 text-center backdrop-blur-[2px]">
-          <div>
-            <p className="text-sm font-semibold text-white">
-              Scale plan feature
-            </p>
-            <Link
-              href="/#pricing"
-              className="mt-2 inline-flex rounded-full border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-400 hover:text-white"
-            >
-              Upgrade to Scale to unlock
-            </Link>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
-
 export default function DashboardPage() {
   const router = useRouter();
   const [stores, setStores] = useState<Store[]>([]);
@@ -166,10 +144,72 @@ export default function DashboardPage() {
 
   const [dockPrompt, setDockPrompt] = useState<string | null>(null);
   const [isCogsModalOpen, setIsCogsModalOpen] = useState(false);
+  const [creditModalOpen, setCreditModalOpen] = useState(false);
+  const [creditModalAction, setCreditModalAction] = useState<string>();
+  const [creditModalRemaining, setCreditModalRemaining] = useState<number>();
+  const [creditConfirmation, setCreditConfirmation] =
+    useState<CreditConfirmationRequest | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>("7D");
   const analyzingRef = useRef(false);
+  const creditConfirmationResolver = useRef<
+    ((decision: CreditConfirmationDecision) => void) | null
+  >(null);
 
   const demoMode = store?.platform === "Demo Store";
+
+  const requestCreditConfirmation = useCallback(
+    (request: CreditConfirmationRequest) =>
+      new Promise<CreditConfirmationDecision>((resolve, reject) => {
+        if (creditConfirmationResolver.current) {
+          reject(new Error("Finish the open credit confirmation first."));
+          return;
+        }
+        creditConfirmationResolver.current = resolve;
+        setCreditConfirmation(request);
+      }),
+    [],
+  );
+
+  const resolveCreditConfirmation = useCallback(
+    (decision: CreditConfirmationDecision) => {
+      const resolve = creditConfirmationResolver.current;
+      creditConfirmationResolver.current = null;
+      setCreditConfirmation(null);
+      resolve?.(decision);
+    },
+    [],
+  );
+
+  const handleConsumeCredits = useCallback(
+    async (cost: number, actionName: string) => {
+      const result = await consumeCredits(
+        cost,
+        actionName,
+        requestCreditConfirmation,
+      );
+      if (!result.consumed) {
+        if (result.reason === "insufficient") {
+          setCreditModalAction(result.actionName);
+          setCreditModalRemaining(result.remainingCredits);
+          setCreditModalOpen(true);
+        }
+        return false;
+      }
+
+      setSubscription((current) =>
+        current
+          ? {
+              ...current,
+              ai_messages_used: result.balance.aiMessagesUsed,
+              ai_messages_limit: result.balance.aiMessagesLimit,
+              bonus_credits: result.balance.bonusCredits,
+            }
+          : current,
+      );
+      return true;
+    },
+    [requestCreditConfirmation],
+  );
 
   const requestAI = useCallback(async (payload: Record<string, unknown>) => {
     const supabase = createSupabaseBrowserClient();
@@ -295,7 +335,7 @@ export default function DashboardPage() {
           await supabase
             .from("user_subscriptions")
             .select(
-              "plan, status, trial_ends_at, ai_messages_used, ai_messages_limit, max_stores",
+              "plan, status, trial_ends_at, ai_messages_used, ai_messages_limit, bonus_credits, max_stores",
             )
             .eq("user_id", user.id)
             .maybeSingle();
@@ -423,6 +463,7 @@ export default function DashboardPage() {
     setApplyingId(suggestion.id);
     setApplyError(null);
     try {
+      if (!(await handleConsumeCredits(3, "Approve move"))) return;
       const result = await requestAI({ mode: "apply", store, suggestion });
       if (result?.applied !== true) throw new Error("Suggestion not applied.");
       setAppliedIds((current) => [...current, suggestion.id]);
@@ -474,7 +515,6 @@ export default function DashboardPage() {
   const isStarterPlan = subscription.plan === "starter";
   const hasGrowthFeatures =
     subscription.plan === "growth" || subscription.plan === "scale";
-  const hasScaleFeatures = subscription.plan === "scale";
   const planBadgeText =
     isStarterPlan
       ? `STARTER PLAN • ${subscription.ai_messages_used}/${subscription.ai_messages_limit} AI CREDITS`
@@ -803,6 +843,9 @@ export default function DashboardPage() {
               isAutoSynced={hasAutoSyncToken}
               lastSyncedAt={integration?.last_synced_at || null}
               onAskAi={(promptText) => setDockPrompt(promptText)}
+              onApplyNegativeKeywords={() =>
+                handleConsumeCredits(2, "Apply Negative Keywords to Amazon")
+              }
               onDiagnosticsUpdated={async () => {
                 if (!store) return;
                 const supabase = createSupabaseBrowserClient();
@@ -920,8 +963,13 @@ export default function DashboardPage() {
                           ) : applyingId === item.id ? (
                             "Applying..."
                           ) : (
-                            "Approve move"
-                         )}
+                            <>
+                              Approve move
+                              <span className="rounded-full bg-zinc-200/15 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
+                                3 cr
+                              </span>
+                            </>
+                          )}
                         </button>
                       </div>
                     );
@@ -932,12 +980,11 @@ export default function DashboardPage() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-            <PlanFeatureLock locked={!hasScaleFeatures}>
-              <DigestAlertsCard storeId={storeId} storeName={storeName} />
-            </PlanFeatureLock>
-            <PlanFeatureLock locked={!hasScaleFeatures}>
-              <CompetitorAlertsCard storeId={storeId} />
-            </PlanFeatureLock>
+            <DigestAlertsCard storeId={storeId} storeName={storeName} />
+            <CompetitorAlertsCard
+              storeId={storeId}
+              onTrackAsin={() => handleConsumeCredits(3, "Track ASIN")}
+            />
           </div>
         </main>
       </div>
@@ -949,17 +996,35 @@ export default function DashboardPage() {
         onSuccess={() => void analyzeStore(store)}
       />
 
+      <CreditUpgradeModal
+        isOpen={creditModalOpen}
+        actionName={creditModalAction}
+        remainingCredits={creditModalRemaining}
+        onClose={() => setCreditModalOpen(false)}
+      />
+
+      {creditConfirmation && (
+        <CreditConfirmationModal
+          isOpen
+          actionName={creditConfirmation.actionName}
+          cost={creditConfirmation.cost}
+          remainingCredits={creditConfirmation.remainingCredits}
+          onConfirm={(alwaysAllow) =>
+            resolveCreditConfirmation({ confirmed: true, alwaysAllow })
+          }
+          onCancel={() =>
+            resolveCreditConfirmation({ confirmed: false, alwaysAllow: false })
+          }
+        />
+      )}
+
       {/* Floating Bottom-Right Voice + Text AI Co-Founder Dock */}
       <FloatingCofounderDock
         storeContext={store}
-        plan={subscription.plan}
         aiMessagesUsed={subscription.ai_messages_used}
         aiMessagesLimit={subscription.ai_messages_limit}
-        onAiMessagesUsedChange={(used) =>
-          setSubscription((current) =>
-            current ? { ...current, ai_messages_used: used } : current,
-          )
-        }
+        bonusCredits={subscription.bonus_credits ?? 0}
+        onConsumeCredits={handleConsumeCredits}
         externalPrompt={dockPrompt}
         onClearExternalPrompt={() => setDockPrompt(null)}
       />

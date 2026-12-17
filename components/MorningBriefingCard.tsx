@@ -6,15 +6,18 @@ import { Sparkles, Loader2, ChevronDown, ChevronUp } from 'lucide-react';
 interface MorningBriefingCardProps {
   storeId: string;
   storeName?: string;
+  onConsumeCredits: (cost: number, actionName: string) => Promise<boolean>;
 }
 
 export default function MorningBriefingCard({
   storeId,
   storeName = 'arkavio',
+  onConsumeCredits,
 }: MorningBriefingCardProps) {
   const [loading, setLoading] = useState(false);
   const [briefingText, setBriefingText] = useState<string | null>(null);
   const [isExpanded, setIsExpanded] = useState(true);
+  const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const handleLoadBriefing = async () => {
     if (briefingText) {
@@ -23,7 +26,9 @@ export default function MorningBriefingCard({
     }
 
     setLoading(true);
+    setErrorMessage(null);
     try {
+      if (!(await onConsumeCredits(2, 'Daily Briefing'))) return;
       const res = await fetch('/api/cofounder/briefing', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -33,9 +38,11 @@ export default function MorningBriefingCard({
       if (data.script) {
         setBriefingText(data.script);
         setIsExpanded(true);
-      }
+      } else throw new Error(data.error || 'Could not load briefing.');
     } catch (err) {
-      console.error('Briefing error:', err);
+      setErrorMessage(
+        err instanceof Error ? err.message : 'Could not load briefing.',
+      );
     } finally {
       setLoading(false);
     }
@@ -70,7 +77,12 @@ export default function MorningBriefingCard({
               )}
             </>
           ) : (
-            <span>Daily Briefing</span>
+            <>
+              <span>Daily Briefing</span>
+              <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium">
+                2 cr
+              </span>
+            </>
           )}
         </button>
       </div>
@@ -79,6 +91,9 @@ export default function MorningBriefingCard({
         <div className="mt-2.5 rounded-lg border border-zinc-800 bg-zinc-950/80 p-2.5 text-xs leading-relaxed text-zinc-300">
           {briefingText}
         </div>
+      )}
+      {errorMessage && (
+        <p className="mt-2 text-[11px] text-rose-300">{errorMessage}</p>
       )}
     </div>
   );

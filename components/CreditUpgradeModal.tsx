@@ -1,0 +1,58 @@
+"use client";
+
+import Link from "next/link";
+
+interface CreditUpgradeModalProps {
+  isOpen: boolean;
+  actionName?: string;
+  remainingCredits?: number;
+  onClose: () => void;
+}
+
+export default function CreditUpgradeModal({
+  isOpen,
+  actionName,
+  remainingCredits,
+  onClose,
+}: CreditUpgradeModalProps) {
+  if (!isOpen) return null;
+
+  return (
+    <div className="fixed inset-0 z-[60] flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <section
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="credit-upgrade-title"
+        className="w-full max-w-md rounded-2xl border border-zinc-700 bg-[#111113] p-6 text-zinc-200 shadow-2xl"
+      >
+        <h2 id="credit-upgrade-title" className="text-lg font-semibold text-white">
+          Out of AI Credits
+        </h2>
+        <p className="mt-2 text-sm leading-6 text-zinc-400">
+          {actionName
+            ? `You have ${remainingCredits ?? 0} credit${
+                remainingCredits === 1 ? "" : "s"
+              } remaining, but ${actionName} needs more. `
+            : ""}
+          Upgrade your plan or buy +250 Bonus Credits to keep using this feature.
+        </p>
+        <div className="mt-6 flex justify-end gap-2">
+          <button
+            type="button"
+            onClick={onClose}
+            className="rounded-lg border border-zinc-700 px-4 py-2 text-sm text-zinc-300 hover:bg-zinc-900"
+          >
+            Not now
+          </button>
+          <Link
+            href="/#pricing"
+            onClick={onClose}
+            className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
+          >
+            Upgrade Plan / Buy +250 Credits
+          </Link>
+        </div>
+      </section>
+    </div>
+  );
+}

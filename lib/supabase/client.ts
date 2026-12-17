@@ -67,6 +67,7 @@ type Database = {
           trial_ends_at: string | null;
           ai_messages_used: number;
           ai_messages_limit: number;
+          bonus_credits: number | null;
           max_stores: number;
           updated_at: string;
         };
@@ -77,6 +78,7 @@ type Database = {
           trial_ends_at?: string | null;
           ai_messages_used?: number;
           ai_messages_limit: number;
+          bonus_credits?: number | null;
           max_stores: number;
           updated_at?: string;
         };
@@ -87,6 +89,7 @@ type Database = {
           trial_ends_at: string | null;
           ai_messages_used: number;
           ai_messages_limit: number;
+          bonus_credits: number | null;
           max_stores: number;
           updated_at: string;
         }>;
