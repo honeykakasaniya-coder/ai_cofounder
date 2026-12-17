@@ -59,6 +59,39 @@ type Database = {
         Update: Partial<StoreRow>;
         Relationships: [];
       };
+      user_subscriptions: {
+        Row: {
+          user_id: string;
+          plan: string;
+          status: string;
+          trial_ends_at: string | null;
+          ai_messages_used: number;
+          ai_messages_limit: number;
+          max_stores: number;
+          updated_at: string;
+        };
+        Insert: {
+          user_id: string;
+          plan: string;
+          status: string;
+          trial_ends_at?: string | null;
+          ai_messages_used?: number;
+          ai_messages_limit: number;
+          max_stores: number;
+          updated_at?: string;
+        };
+        Update: Partial<{
+          user_id: string;
+          plan: string;
+          status: string;
+          trial_ends_at: string | null;
+          ai_messages_used: number;
+          ai_messages_limit: number;
+          max_stores: number;
+          updated_at: string;
+        }>;
+        Relationships: [];
+      };
     };
     Views: Record<string, never>;
     Functions: Record<string, never>;

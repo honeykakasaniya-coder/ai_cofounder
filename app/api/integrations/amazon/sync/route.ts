@@ -47,10 +47,23 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
     }
 
+    const requestBody: unknown = await request.json();
+    const storeId =
+      typeof requestBody === 'object' &&
+      requestBody !== null &&
+      'storeId' in requestBody &&
+      typeof requestBody.storeId === 'string'
+        ? requestBody.storeId
+        : null;
+    if (!storeId) {
+      return NextResponse.json({ error: 'Store ID is required.' }, { status: 400 });
+    }
+
     const { data: integration, error: intError } = await supabaseAdmin
       .from('store_integrations')
       .select('*')
       .eq('user_id', user.id)
+      .eq('store_id', storeId)
       .eq('platform', 'amazon')
       .single();
 

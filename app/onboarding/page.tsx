@@ -12,6 +12,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import {
+  readSubscriptionPlanFromUrl,
+  selectSubscriptionPlan,
+} from "@/lib/subscriptions";
 
 const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
 type StorePlatform = (typeof platforms)[number];
@@ -40,7 +44,11 @@ export default function OnboardingPage() {
   const router = useRouter();
   const [user, setUser] = useState<User | null>(null);
   const [store, setStore] = useState<StoreForm>(emptyStore);
+  const [existingStoreId, setExistingStoreId] = useState<string | null>(null);
   const [hasExistingStore, setHasExistingStore] = useState(false);
+  const [isAddingStore, setIsAddingStore] = useState(false);
+  const [storeCount, setStoreCount] = useState(0);
+  const [maxStores, setMaxStores] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [isSignUp, setIsSignUp] = useState(true);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
@@ -67,11 +75,33 @@ export default function OnboardingPage() {
         }
 
         if (currentUser) {
-          const { data, error: storeError } = await supabase
-            .from("stores")
-            .select("id, store_name, platform, store_url")
+          const addStoreRequested =
+            new URLSearchParams(window.location.search).get("addStore") === "1";
+          const pendingPlan = readSubscriptionPlanFromUrl();
+          if (pendingPlan) {
+            await selectSubscriptionPlan(currentUser.id, pendingPlan);
+            router.push("/dashboard");
+            return;
+          }
+
+          const { data: subscription, error: subscriptionError } = await supabase
+            .from("user_subscriptions")
+            .select("plan, max_stores")
             .eq("user_id", currentUser.id)
             .maybeSingle();
+          if (subscriptionError) throw subscriptionError;
+
+          const planStoreLimit =
+            subscription?.max_stores ??
+            (subscription?.plan === "scale"
+              ? 999
+              : subscription?.plan === "growth"
+                ? 3
+                : 1);
+          const { data: stores, error: storeError } = await supabase
+            .from("stores")
+            .select("id, store_name, platform, store_url")
+            .eq("user_id", currentUser.id);
 
           if (storeError) {
             throw storeError;
@@ -79,12 +109,23 @@ export default function OnboardingPage() {
 
           if (active) {
             setUser(currentUser);
-            if (data) {
+            setStoreCount(stores.length);
+            setMaxStores(planStoreLimit);
+            if (addStoreRequested) {
+              if (stores.length >= planStoreLimit) {
+                router.replace("/dashboard");
+                return;
+              }
+              setIsAddingStore(true);
+              setStore(emptyStore);
+            } else if (stores.length > 0) {
+              const existingStore = stores[0];
               setHasExistingStore(true);
+              setExistingStoreId(existingStore.id);
               setStore({
-                storeName: data.store_name,
-                platform: data.platform,
-                storeUrl: data.store_url ?? "",
+                storeName: existingStore.store_name,
+                platform: existingStore.platform,
+                storeUrl: existingStore.store_url ?? "",
                 apiToken: "",
               });
             }
@@ -109,7 +150,7 @@ export default function OnboardingPage() {
     return () => {
       active = false;
     };
-  }, []);
+  }, [router]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -135,22 +176,30 @@ export default function OnboardingPage() {
         return;
       }
 
-      const { data, error: storeError } = await supabase
+      const pendingPlan = readSubscriptionPlanFromUrl();
+      if (pendingPlan) {
+        await selectSubscriptionPlan(result.data.user.id, pendingPlan);
+        router.push("/dashboard");
+        return;
+      }
+
+      const { data: stores, error: storeError } = await supabase
         .from("stores")
         .select("id, store_name, platform, store_url")
-        .eq("user_id", result.data.user.id)
-        .maybeSingle();
+        .eq("user_id", result.data.user.id);
       if (storeError) {
         throw storeError;
       }
 
       setUser(result.data.user);
-      if (data) {
+      if (stores.length > 0) {
+        const existingStore = stores[0];
         setHasExistingStore(true);
+        setExistingStoreId(existingStore.id);
         setStore({
-          storeName: data.store_name,
-          platform: data.platform,
-          storeUrl: data.store_url ?? "",
+          storeName: existingStore.store_name,
+          platform: existingStore.platform,
+          storeUrl: existingStore.store_url ?? "",
           apiToken: "",
         });
       }
@@ -182,26 +231,56 @@ export default function OnboardingPage() {
         platform: store.platform,
         store_url: store.storeUrl.trim() || null,
       };
-      const result = hasExistingStore
-        ? await supabase
-            .from("stores")
-            .update({
-              ...storeValues,
-              ...(store.apiToken.trim()
-                ? { api_token: store.apiToken.trim() }
-                : {}),
-            })
-            .eq("user_id", user.id)
-            .select("id")
-            .single()
-        : await supabase.from("stores").insert({
+      if (hasExistingStore && !isAddingStore) {
+        if (!existingStoreId) {
+          throw new Error("The selected store could not be identified.");
+        }
+        const result = await supabase
+          .from("stores")
+          .update({
+            ...storeValues,
+            ...(store.apiToken.trim()
+              ? { api_token: store.apiToken.trim() }
+              : {}),
+          })
+          .eq("id", existingStoreId)
+          .select("id")
+          .single();
+        if (result.error) throw result.error;
+      } else {
+        const { data: subscription, error: subscriptionError } = await supabase
+          .from("user_subscriptions")
+          .select("plan, max_stores")
+          .eq("user_id", user.id)
+          .maybeSingle();
+        if (subscriptionError) throw subscriptionError;
+
+        const { count, error: countError } = await supabase
+          .from("stores")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", user.id);
+        if (countError) throw countError;
+
+        const currentStoreCount = count ?? 0;
+        const currentLimit =
+          subscription?.max_stores ??
+          (subscription?.plan === "scale"
+            ? 999
+            : subscription?.plan === "growth"
+              ? 3
+              : 1);
+        if (currentStoreCount >= currentLimit) {
+          throw new Error(
+            "You've reached your store limit. Upgrade your plan to connect more stores.",
+          );
+        }
+
+        const { error: insertError } = await supabase.from("stores").insert({
           user_id: user.id,
           ...storeValues,
           api_token: store.apiToken.trim() || null,
         });
-
-      if (result.error) {
-        throw result.error;
+        if (insertError) throw insertError;
       }
 
       router.push("/dashboard");
@@ -243,10 +322,16 @@ export default function OnboardingPage() {
             Your AI operations partner
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            {user ? "Connect your store." : "Let’s get your store connected."}
+            {isAddingStore
+              ? "Add another store."
+              : user
+                ? "Connect your store."
+                : "Let’s get your store connected."}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
-            {user
+            {isAddingStore
+              ? `You have ${storeCount} of ${maxStores} store connections in use.`
+              : user
               ? "Give your AI co-founder a home base. Your credentials are saved to your private Supabase store record."
               : "Create an account or sign in, then connect a store to bring sales, marketing, and operations into one command center."}
           </p>
@@ -423,9 +508,7 @@ export default function OnboardingPage() {
                           storeUrl: event.target.value,
                         }))
                       }
-                      required={
-                        store.platform !== "Demo Store" && !hasExistingStore
-                      }
+                      required={store.platform !== "Demo Store" && !hasExistingStore}
                       className={inputClassName}
                       placeholder="https://your-store.com"
                     />
@@ -457,7 +540,7 @@ export default function OnboardingPage() {
                     placeholder={
                       store.platform === "Demo Store"
                         ? "No token needed for demo data"
-                        : hasExistingStore
+                        : hasExistingStore && !isAddingStore
                           ? "Leave blank to keep the saved token"
                           : "Paste a read-only API token"
                     }
@@ -490,7 +573,11 @@ export default function OnboardingPage() {
                   ) : (
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   )}
-                  Connect store and open dashboard
+                  {isAddingStore
+                    ? "Add store and open dashboard"
+                    : hasExistingStore
+                      ? "Save store and open dashboard"
+                      : "Connect store and open dashboard"}
                 </button>
               </form>
             </section>

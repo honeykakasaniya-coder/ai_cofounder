@@ -9,6 +9,14 @@ import {
   ShieldCheck,
   Sparkles,
 } from "lucide-react";
+import { HomeHeaderActions, PlanActionButton } from "@/components/HomeActions";
+import type { SubscriptionPlan } from "@/lib/subscriptions";
+
+const planIds: Record<string, SubscriptionPlan> = {
+  Starter: "starter",
+  Growth: "growth",
+  Scale: "scale",
+} as const;
 
 const pillars = [
   {
@@ -48,7 +56,6 @@ const plans = [
       "Basic store overview",
     ],
     cta: "Start Free",
-    href: "/onboarding",
     highlighted: false,
   },
   {
@@ -65,7 +72,6 @@ const plans = [
       "WhatsApp Store Alerts & Co-Founder Sync",
     ],
     cta: "Start 1-Month Free Trial",
-    href: "/onboarding",
     highlighted: true,
   },
   {
@@ -82,7 +88,6 @@ const plans = [
       "Priority WhatsApp AI Co-Founder Hotline",
     ],
     cta: "Start 1-Month Free Trial",
-    href: "/onboarding",
     highlighted: false,
   },
 ];
@@ -117,18 +122,7 @@ export default function Home() {
             >
               WhatsApp
             </a>
-            <Link
-              href="/onboarding"
-              className="rounded-full px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:text-white"
-            >
-              Dashboard
-            </Link>
-            <Link
-              href="/onboarding"
-              className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200"
-            >
-              Get started
-            </Link>
+            <HomeHeaderActions />
           </div>
         </nav>
       </header>
@@ -281,16 +275,11 @@ export default function Home() {
                     ))}
                   </ul>
                 </div>
-                <Link
-                  href={plan.href}
-                  className={`mt-7 inline-flex w-full items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors ${
-                    plan.highlighted
-                      ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-                      : "border border-zinc-700 bg-zinc-900 text-white hover:border-zinc-500"
-                  }`}
-                >
-                  {plan.cta}
-                </Link>
+                <PlanActionButton
+                  plan={planIds[plan.name]}
+                  label={plan.cta}
+                  highlighted={plan.highlighted}
+                />
               </article>
             ))}
           </div>

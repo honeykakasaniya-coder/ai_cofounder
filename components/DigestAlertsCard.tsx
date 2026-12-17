@@ -29,8 +29,8 @@ export default function DigestAlertsCard({
       const { data } = await supabase
         .from('store_integrations')
         .select('slack_webhook_url')
-        .eq('id', storeId)
-        .single();
+        .eq('store_id', storeId)
+        .maybeSingle();
       if (data?.slack_webhook_url) {
         setWebhookUrl(data.slack_webhook_url);
       }
@@ -45,7 +45,7 @@ export default function DigestAlertsCard({
       const { error } = await supabase
         .from('store_integrations')
         .update({ slack_webhook_url: webhookUrl.trim() })
-        .eq('id', storeId);
+        .eq('store_id', storeId);
 
       if (error) throw error;
       setStatus({ type: 'success', text: 'Daily 8:00 AM Slack digest saved!' });

@@ -140,6 +140,9 @@ export async function POST(req: Request) {
     }
     const body = requestBody;
     const mode = typeof body.mode === "string" ? body.mode : "analyze";
+    const requestedStore = isRecord(body.store) ? body.store : {};
+    const requestedStoreId =
+      typeof requestedStore.id === "string" ? requestedStore.id : null;
 
     // Handle "Approve move" button
     if (mode === "apply") {
@@ -147,23 +150,26 @@ export async function POST(req: Request) {
     }
 
     // Fetch store overview + 6-in-1 diagnostics + SKU COGS
+    const storeQuery = supabaseAdmin
+      .from("store_integrations")
+      .select("*")
+      .eq("user_id", user.id);
+    const diagnosticsQuery = supabaseAdmin
+      .from("store_diagnostics")
+      .select("report_type, summary_json")
+      .eq("user_id", user.id);
+    const skuQuery = supabaseAdmin
+      .from("sku_master")
+      .select("sku, cogs, lead_time_days")
+      .eq("user_id", user.id)
+      .limit(30);
+    if (requestedStoreId) {
+      storeQuery.eq("store_id", requestedStoreId);
+      diagnosticsQuery.eq("store_id", requestedStoreId);
+      skuQuery.eq("store_id", requestedStoreId);
+    }
     const [{ data: store }, { data: diagnostics }, { data: skus }] =
-      await Promise.all([
-        supabaseAdmin
-          .from("store_integrations")
-          .select("*")
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        supabaseAdmin
-          .from("store_diagnostics")
-          .select("report_type, summary_json")
-          .eq("user_id", user.id),
-        supabaseAdmin
-          .from("sku_master")
-          .select("sku, cogs, lead_time_days")
-          .eq("user_id", user.id)
-          .limit(30),
-      ]);
+      await Promise.all([storeQuery.maybeSingle(), diagnosticsQuery, skuQuery]);
 
     const contextBlock = `
 STORE METRICS: ${store ? JSON.stringify(store) : "None yet"}

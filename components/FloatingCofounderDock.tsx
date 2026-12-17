@@ -1,13 +1,9 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { createClient } from '@supabase/supabase-js';
+import Link from 'next/link';
+import { createSupabaseBrowserClient } from '@/lib/supabase/client';
 import MorningBriefingCard from '@/components/MorningBriefingCard';
-
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
 
 interface ChatMessage {
   role: 'user' | 'assistant';
@@ -49,12 +45,20 @@ declare global {
 
 interface FloatingCofounderDockProps {
   storeContext?: Record<string, unknown>;
+  plan: string;
+  aiMessagesUsed: number;
+  aiMessagesLimit: number;
+  onAiMessagesUsedChange?: (used: number) => void;
   externalPrompt?: string | null;
   onClearExternalPrompt?: () => void;
 }
 
 export default function FloatingCofounderDock({
   storeContext = {},
+  plan,
+  aiMessagesUsed,
+  aiMessagesLimit,
+  onAiMessagesUsedChange,
   externalPrompt = null,
   onClearExternalPrompt,
 }: FloatingCofounderDockProps) {
@@ -63,6 +67,8 @@ export default function FloatingCofounderDock({
   const [isListening, setIsListening] = useState(false);
   const [input, setInput] = useState('');
   const [loading, setLoading] = useState(false);
+  const [currentAiMessagesUsed, setCurrentAiMessagesUsed] =
+    useState(aiMessagesUsed);
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: 'assistant',
@@ -73,10 +79,18 @@ export default function FloatingCofounderDock({
 
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const isAiLimitReached =
+    plan === 'starter' &&
+    aiMessagesLimit >= 0 &&
+    currentAiMessagesUsed >= aiMessagesLimit;
 
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [messages, isOpen]);
+
+  useEffect(() => {
+    setCurrentAiMessagesUsed(aiMessagesUsed);
+  }, [aiMessagesUsed]);
 
   // Stop speech when switching to Text Only
   useEffect(() => {
@@ -98,6 +112,10 @@ export default function FloatingCofounderDock({
   const sendMessage = async (textToSend: string) => {
     const trimmed = textToSend.trim();
     if (!trimmed || loading) return;
+    if (isAiLimitReached) {
+      setIsOpen(true);
+      return;
+    }
 
     setIsOpen(true);
     setInput('');
@@ -109,9 +127,38 @@ export default function FloatingCofounderDock({
     setLoading(true);
 
     try {
+      const supabase = createSupabaseBrowserClient();
+      if (plan === 'starter') {
+        const {
+          data: { user },
+          error: userError,
+        } = await supabase.auth.getUser();
+        if (userError) throw userError;
+        if (!user) throw new Error('Please sign in again to continue chatting.');
+
+        const nextAiMessagesUsed = currentAiMessagesUsed + 1;
+        const { data: usage, error: usageError } = await supabase
+          .from('user_subscriptions')
+          .update({ ai_messages_used: nextAiMessagesUsed })
+          .eq('user_id', user.id)
+          .eq('ai_messages_used', currentAiMessagesUsed)
+          .select('ai_messages_used')
+          .maybeSingle();
+        if (usageError) throw usageError;
+        if (!usage) {
+          throw new Error(
+            'Your AI credit count changed in another session. Refresh the dashboard and try again.',
+          );
+        }
+        setCurrentAiMessagesUsed(usage.ai_messages_used);
+        onAiMessagesUsedChange?.(usage.ai_messages_used);
+      }
+
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
 
       const res = await fetch('/api/cofounder', {
         method: 'POST',
@@ -232,12 +279,13 @@ export default function FloatingCofounderDock({
               setVoiceMode(true);
               toggleListening();
             }}
+            disabled={isAiLimitReached}
             title="Speak to AI Co-Founder"
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs transition ${
               isListening
                 ? 'bg-rose-600 text-white animate-pulse'
                 : 'bg-indigo-600 text-white hover:bg-indigo-500'
-            }`}
+            } disabled:cursor-not-allowed disabled:opacity-40`}
           >
             🎙️
           </button>
@@ -335,7 +383,7 @@ export default function FloatingCofounderDock({
               e.preventDefault();
               sendMessage(input);
             }}
-            className="flex items-center gap-2 border-t border-zinc-800 bg-[#111114] p-3"
+            className="flex flex-wrap items-center gap-2 border-t border-zinc-800 bg-[#111114] p-3"
           >
             {voiceMode && (
               <button
@@ -356,21 +404,33 @@ export default function FloatingCofounderDock({
               type="text"
               value={input}
               onChange={(e) => setInput(e.target.value)}
+              disabled={isAiLimitReached}
               placeholder={
-                isListening
+                isAiLimitReached
+                  ? 'Monthly AI chat credits used'
+                  : isListening
                   ? 'Listening...'
                   : 'Ask about margins, ad leaks, stockouts...'
               }
-              className="flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none"
+              className="min-w-0 flex-1 rounded-xl border border-zinc-800 bg-zinc-900 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-indigo-500 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50"
             />
 
-            <button
-              type="submit"
-              disabled={loading || !input.trim()}
-              className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-40"
-            >
-              Send
-            </button>
+            {isAiLimitReached ? (
+              <Link
+                href="/#pricing"
+                className="w-full rounded-xl bg-indigo-600 px-3 py-2 text-center text-xs font-semibold text-white transition hover:bg-indigo-500"
+              >
+                Upgrade for Unlimited AI Chat
+              </Link>
+            ) : (
+              <button
+                type="submit"
+                disabled={loading || !input.trim()}
+                className="rounded-xl bg-indigo-600 px-3.5 py-2 text-xs font-semibold text-white transition hover:bg-indigo-500 disabled:opacity-40"
+              >
+                Send
+              </button>
+            )}
           </form>
         </div>
       )}

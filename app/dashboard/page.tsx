@@ -24,6 +24,7 @@ import {
   Sparkles,
   TrendingUp,
 } from "lucide-react";
+import type { ReactNode } from "react";
 import {
   createSupabaseBrowserClient,
   type StorePlatform,
@@ -42,6 +43,15 @@ type Store = {
   name: string;
   platform: StorePlatform;
   url: string | null;
+};
+
+type Subscription = {
+  plan: string;
+  status: string;
+  trial_ends_at: string | null;
+  ai_messages_used: number;
+  ai_messages_limit: number;
+  max_stores: number;
 };
 
 type StoreIntegration = Record<string, unknown> & {
@@ -104,9 +114,44 @@ function getErrorMessage(value: unknown, fallback: string) {
   return value instanceof Error ? value.message : fallback;
 }
 
+function PlanFeatureLock({
+  locked,
+  children,
+}: {
+  locked: boolean;
+  children: ReactNode;
+}) {
+  return (
+    <div className="relative">
+      {children}
+      {locked && (
+        <div className="absolute inset-0 z-10 flex items-center justify-center rounded-xl border border-zinc-700/70 bg-zinc-950/75 p-5 text-center backdrop-blur-[2px]">
+          <div>
+            <p className="text-sm font-semibold text-white">
+              Scale plan feature
+            </p>
+            <Link
+              href="/#pricing"
+              className="mt-2 inline-flex rounded-full border border-zinc-600 bg-zinc-900 px-3 py-1.5 text-xs font-medium text-zinc-200 transition-colors hover:border-zinc-400 hover:text-white"
+            >
+              Upgrade to Scale to unlock
+            </Link>
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const router = useRouter();
+  const [stores, setStores] = useState<Store[]>([]);
   const [store, setStore] = useState<Store | null>(null);
+  const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [trialDaysRemaining, setTrialDaysRemaining] = useState<number | null>(
+    null,
+  );
+  const [isStoreMenuOpen, setIsStoreMenuOpen] = useState(false);
   const [loadingStore, setLoadingStore] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [integration, setIntegration] = useState<StoreIntegration | null>(null);
@@ -122,6 +167,7 @@ export default function DashboardPage() {
   const [dockPrompt, setDockPrompt] = useState<string | null>(null);
   const [isCogsModalOpen, setIsCogsModalOpen] = useState(false);
   const [dateRange, setDateRange] = useState<DateRange>("7D");
+  const analyzingRef = useRef(false);
 
   const demoMode = store?.platform === "Demo Store";
 
@@ -161,7 +207,8 @@ export default function DashboardPage() {
 
   const analyzeStore = useCallback(
     async (storeContext: Store) => {
-      if (analyzing) return;
+      if (analyzingRef.current) return;
+      analyzingRef.current = true;
       setAnalyzing(true);
       setAnalysisError(null);
       try {
@@ -184,13 +231,14 @@ export default function DashboardPage() {
           setAnalysisError(msg);
         }
       } finally {
+        analyzingRef.current = false;
         setAnalyzing(false);
       }
     },
-    [analyzing, requestAI]
+    [requestAI]
   );
 
-  const triggerSilentSpApiSync = useCallback(async () => {
+  const triggerSilentSpApiSync = useCallback(async (storeId: string) => {
     try {
       setAutoSyncing(true);
       const supabase = createSupabaseBrowserClient();
@@ -205,12 +253,14 @@ export default function DashboardPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
+        body: JSON.stringify({ storeId }),
       });
       if (res.ok) {
         const { data: updatedInt } = await supabase
           .from("store_integrations")
           .select("*")
           .eq("user_id", session.user.id)
+          .eq("store_id", storeId)
           .eq("platform", "amazon")
           .maybeSingle();
         if (updatedInt) {
@@ -240,31 +290,62 @@ export default function DashboardPage() {
           router.push("/onboarding");
           return;
         }
-        const { data, error } = await supabase
+
+        const { data: subscriptionData, error: subscriptionError } =
+          await supabase
+            .from("user_subscriptions")
+            .select(
+              "plan, status, trial_ends_at, ai_messages_used, ai_messages_limit, max_stores",
+            )
+            .eq("user_id", user.id)
+            .maybeSingle();
+        if (subscriptionError) throw subscriptionError;
+        if (!subscriptionData || subscriptionData.plan === "none") {
+          router.replace("/#pricing");
+          return;
+        }
+
+        const { data: storeRows, error: storesError } = await supabase
           .from("stores")
           .select("id, store_name, platform, store_url")
-          .eq("user_id", user.id)
-          .maybeSingle();
-        if (error) throw error;
-        if (!data) {
+          .eq("user_id", user.id);
+        if (storesError) throw storesError;
+        if (storeRows.length === 0) {
           router.push("/onboarding");
           return;
         }
         if (active) {
-          const connectedStore = {
-            id: data.id,
-            name: data.store_name,
-            platform: data.platform,
-            url: data.store_url,
-          };
+          const dashboardStores = storeRows.map((row) => ({
+            id: row.id,
+            name: row.store_name,
+            platform: row.platform,
+            url: row.store_url,
+          }));
+          const connectedStore = dashboardStores[0];
+          setSubscription(subscriptionData);
+          setTrialDaysRemaining(
+            subscriptionData.trial_ends_at
+              ? Math.max(
+                  0,
+                  Math.ceil(
+                    (new Date(subscriptionData.trial_ends_at).getTime() -
+                      Date.now()) /
+                      (24 * 60 * 60 * 1000),
+                  ),
+                )
+              : null,
+          );
+          setStores(dashboardStores);
           setStore(connectedStore);
 
-          const { data: intData } = await supabase
+          const { data: intData, error: integrationError } = await supabase
             .from("store_integrations")
             .select("*")
             .eq("user_id", user.id)
+            .eq("store_id", connectedStore.id)
             .eq("platform", "amazon")
             .maybeSingle();
+          if (integrationError) throw integrationError;
 
           if (intData) {
             const row = intData as StoreIntegration;
@@ -277,7 +358,7 @@ export default function DashboardPage() {
               : 0;
             const sixHoursMs = 6 * 60 * 60 * 1000;
             if (hasToken && Date.now() - lastSyncMs > sixHoursMs) {
-              void triggerSilentSpApiSync();
+              void triggerSilentSpApiSync(connectedStore.id);
             }
           }
 
@@ -301,6 +382,42 @@ export default function DashboardPage() {
       active = false;
     };
   }, [analyzeStore, router, triggerSilentSpApiSync]);
+
+  async function handleSelectStore(nextStore: Store) {
+    setStore(nextStore);
+    setIntegration(null);
+    integrationRef.current = null;
+    setStoreError(null);
+    setIsStoreMenuOpen(false);
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { user },
+        error: authError,
+      } = await supabase.auth.getUser();
+      if (authError) throw authError;
+      if (!user) throw new Error("Your session has expired. Sign in again.");
+
+      const { data: integrationData, error } = await supabase
+        .from("store_integrations")
+        .select("*")
+        .eq("user_id", user.id)
+        .eq("store_id", nextStore.id)
+        .eq("platform", "amazon")
+        .maybeSingle();
+      if (error) throw error;
+      if (integrationData) {
+        const row = integrationData as StoreIntegration;
+        setIntegration(row);
+        integrationRef.current = row;
+      }
+      hasFetchedRef.current = false;
+      void analyzeStore(nextStore);
+    } catch (error) {
+      setStoreError(getErrorMessage(error, "Could not load the selected store."));
+    }
+  }
   async function approveSuggestion(suggestion: Suggestion) {
     if (!store || applyingId) return;
     setApplyingId(suggestion.id);
@@ -324,7 +441,7 @@ export default function DashboardPage() {
     );
   }
 
-  if (storeError || !store) {
+  if (storeError || !store || !subscription) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-[#09090B] px-6 text-zinc-400">
         <section className="max-w-lg rounded-2xl border border-zinc-800 bg-[#111113] p-8 text-center">
@@ -333,13 +450,17 @@ export default function DashboardPage() {
             Your store isn’t ready yet
           </h1>
           <p className="mt-2 text-sm text-zinc-400">
-            {storeError ?? "Connect a store to continue."}
+            {storeError ??
+              (!subscription
+                ? "Your plan could not be loaded."
+                : "Connect a store to continue.")}
           </p>
           <Link
-            href="/onboarding"
+            href={!subscription ? "/#pricing" : "/onboarding"}
             className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-zinc-950"
           >
-            Connect your store <ArrowRight className="h-4 w-4" />
+            {subscription ? "Connect your store" : "Choose a plan"}{" "}
+            <ArrowRight className="h-4 w-4" />
           </Link>
         </section>
       </main>
@@ -348,6 +469,18 @@ export default function DashboardPage() {
 
   const storeId = String(integration?.store_id || store.id);
   const storeName = store.name;
+  const storeCount = stores.length;
+  const storeLimitReached = storeCount >= subscription.max_stores;
+  const isStarterPlan = subscription.plan === "starter";
+  const hasGrowthFeatures =
+    subscription.plan === "growth" || subscription.plan === "scale";
+  const hasScaleFeatures = subscription.plan === "scale";
+  const planBadgeText =
+    isStarterPlan
+      ? `STARTER PLAN • ${subscription.ai_messages_used}/${subscription.ai_messages_limit} AI CREDITS`
+      : subscription.status === "trialing" && trialDaysRemaining !== null
+        ? `${subscription.plan.toUpperCase()} TRIAL • ${trialDaysRemaining} DAYS LEFT`
+        : `${subscription.plan.toUpperCase()} PLAN`;
   const hasAutoSyncToken = Boolean(integration?.refresh_token);
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
 
@@ -449,13 +582,47 @@ export default function DashboardPage() {
         <Link href="/" className="text-lg font-bold tracking-tight text-white">
           CoFounder.ai
         </Link>
-        <div className="mt-8 flex items-center gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-3">
-          <ShoppingBag className="h-4 w-4 text-violet-300" />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm font-medium text-white">{store.name}</p>
-            <p className="text-xs text-zinc-500">{store.platform}</p>
-          </div>
-          <ChevronDown className="h-4 w-4 text-zinc-500" />
+        <div className="relative mt-8">
+          <button
+            type="button"
+            aria-expanded={isStoreMenuOpen}
+            onClick={() => setIsStoreMenuOpen((open) => !open)}
+            className="flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-3 text-left"
+          >
+            <ShoppingBag className="h-4 w-4 shrink-0 text-violet-300" />
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm font-medium text-white">
+                {store.name}
+              </span>
+              <span className="block text-xs text-zinc-500">
+                {store.platform} · {storeCount}/{subscription.max_stores} stores
+              </span>
+            </span>
+            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500" />
+          </button>
+          {isStoreMenuOpen && (
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-xl">
+              {stores.map((availableStore) => (
+                <button
+                  key={availableStore.id}
+                  type="button"
+                  onClick={() => void handleSelectStore(availableStore)}
+                  className={`w-full rounded-lg px-3 py-2 text-left text-xs transition-colors ${
+                    availableStore.id === store.id
+                      ? "bg-zinc-800 text-white"
+                      : "text-zinc-300 hover:bg-zinc-900"
+                  }`}
+                >
+                  <span className="block truncate font-medium">
+                    {availableStore.name}
+                  </span>
+                  <span className="mt-0.5 block text-zinc-500">
+                    {availableStore.platform}
+                  </span>
+                </button>
+              ))}
+            </div>
+          )}
         </div>
         <nav className="mt-8 space-y-1">
           <a
@@ -489,15 +656,26 @@ export default function DashboardPage() {
 
       <div className="lg:pl-64">
         <header className="sticky top-0 z-10 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-md">
-          <div className="mx-auto flex h-16 max-w-[1440px] items-center justify-between px-5 sm:px-8">
-            <p className="text-sm font-semibold text-white">
-              AI Co-Founder Command Center
-            </p>
-            <div className="flex items-center gap-3">
+          <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+            <div className="flex flex-wrap items-center gap-2">
+              <p className="text-sm font-semibold text-white">
+                AI Co-Founder Command Center
+              </p>
+              <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-indigo-200">
+                {planBadgeText}
+              </span>
+              <Link
+                href="/#pricing"
+                className="text-xs font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 hover:text-white"
+              >
+                Upgrade
+              </Link>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
               {hasAutoSyncToken && (
                 <button
                   type="button"
-                  onClick={() => void triggerSilentSpApiSync()}
+                  onClick={() => void triggerSilentSpApiSync(store.id)}
                   disabled={autoSyncing}
                   className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
                 >
@@ -506,6 +684,26 @@ export default function DashboardPage() {
                   />
                   {autoSyncing ? "Syncing Amazon..." : "Sync Amazon Now"}
                 </button>
+              )}
+              {storeLimitReached ? (
+                <div className="flex flex-wrap items-center gap-2">
+                  <span className="text-[11px] text-amber-300">
+                    Upgrade plan to connect more stores
+                  </span>
+                  <Link
+                    href="/#pricing"
+                    className="rounded-lg border border-amber-500/30 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 hover:bg-amber-500/10"
+                  >
+                    Upgrade
+                  </Link>
+                </div>
+              ) : (
+                <Link
+                  href="/onboarding?addStore=1"
+                  className="inline-flex h-9 items-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 text-xs font-medium text-indigo-200 hover:bg-indigo-500/20"
+                >
+                  Add store · {storeCount}/{subscription.max_stores}
+                </Link>
               )}
               <Link
                 href="/onboarding"
@@ -528,6 +726,46 @@ export default function DashboardPage() {
             <p className="mt-1 text-sm text-zinc-500">
               Click any diagnostic card below to inspect SKU profit leaks, wasted ad spend, stockout risks, and return defects.
             </p>
+          </section>
+
+          <section
+            aria-label="WhatsApp plan features"
+            className="grid gap-3 md:grid-cols-2"
+          >
+            {[
+              {
+                name: "WhatsApp Store Alerts",
+                detail: "Plan access for store alerts and co-founder sync.",
+              },
+              {
+                name: "WhatsApp Chat",
+                detail: "Plan access for chatting with your AI co-founder.",
+              },
+            ].map((feature) => (
+              <article
+                key={feature.name}
+                className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-[#111113] p-4"
+              >
+                <div>
+                  <h2 className="text-sm font-medium text-white">
+                    {feature.name}
+                  </h2>
+                  <p className="mt-1 text-xs text-zinc-500">{feature.detail}</p>
+                </div>
+                {hasGrowthFeatures ? (
+                  <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
+                    Included
+                  </span>
+                ) : (
+                  <Link
+                    href="/#pricing"
+                    className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 hover:border-zinc-500"
+                  >
+                    Upgrade to Growth
+                  </Link>
+                )}
+              </article>
+            ))}
           </section>
 
           <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
@@ -576,6 +814,7 @@ export default function DashboardPage() {
                     .from("store_integrations")
                     .select("*")
                     .eq("user_id", user.id)
+                    .eq("store_id", store.id)
                     .eq("platform", "amazon")
                     .maybeSingle();
                   if (intData) {
@@ -693,8 +932,12 @@ export default function DashboardPage() {
           </section>
 
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-            <DigestAlertsCard storeId={storeId} storeName={storeName} />
-            <CompetitorAlertsCard storeId={storeId} />
+            <PlanFeatureLock locked={!hasScaleFeatures}>
+              <DigestAlertsCard storeId={storeId} storeName={storeName} />
+            </PlanFeatureLock>
+            <PlanFeatureLock locked={!hasScaleFeatures}>
+              <CompetitorAlertsCard storeId={storeId} />
+            </PlanFeatureLock>
           </div>
         </main>
       </div>
@@ -709,6 +952,14 @@ export default function DashboardPage() {
       {/* Floating Bottom-Right Voice + Text AI Co-Founder Dock */}
       <FloatingCofounderDock
         storeContext={store}
+        plan={subscription.plan}
+        aiMessagesUsed={subscription.ai_messages_used}
+        aiMessagesLimit={subscription.ai_messages_limit}
+        onAiMessagesUsedChange={(used) =>
+          setSubscription((current) =>
+            current ? { ...current, ai_messages_used: used } : current,
+          )
+        }
         externalPrompt={dockPrompt}
         onClearExternalPrompt={() => setDockPrompt(null)}
       />
