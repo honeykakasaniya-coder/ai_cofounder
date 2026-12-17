@@ -20,6 +20,12 @@ interface TrackedAsin {
   alert_message: string | null;
 }
 
+interface CatalogProduct {
+  asin: string;
+  sku: string;
+  price: number;
+}
+
 interface CompetitorAlertsCardProps {
   storeId: string;
   onTrackAsin: () => Promise<boolean>;
@@ -36,6 +42,103 @@ export default function CompetitorAlertsCard({
   const [compPrice, setCompPrice] = useState('');
   const [adding, setAdding] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);
+  const [catalogProducts, setCatalogProducts] = useState<CatalogProduct[]>([]);
+
+  const loadCatalogProducts = useCallback(async () => {
+    const {
+      data: { session },
+    } = await supabase.auth.getSession();
+    if (!session) return [];
+
+    const [{ data: skuRows }, { data: diagnosticRows }] = await Promise.all([
+      supabase
+        .from('sku_master')
+        .select('sku')
+        .eq('user_id', session.user.id),
+      supabase
+        .from('store_diagnostics')
+        .select('summary_json')
+        .eq('user_id', session.user.id),
+    ]);
+
+    const products = new Map<string, CatalogProduct>();
+
+    (skuRows ?? []).forEach((row) => {
+      const sku = typeof row.sku === 'string' ? row.sku.trim() : '';
+      if (!sku) return;
+      products.set(`sku:${sku}`, { asin: '', sku, price: 0 });
+    });
+
+    (diagnosticRows ?? []).forEach((row) => {
+      const summary = row.summary_json;
+      if (!summary || typeof summary !== 'object') return;
+
+      const bleederSkus = (summary as { bleederSkus?: unknown }).bleederSkus;
+      if (!Array.isArray(bleederSkus)) return;
+
+      bleederSkus.forEach((entry) => {
+        if (!entry || typeof entry !== 'object') return;
+        const item = entry as Record<string, unknown>;
+        const asin =
+          typeof item.asin === 'string'
+            ? item.asin.trim()
+            : typeof item.ASIN === 'string'
+              ? item.ASIN.trim()
+              : '';
+        const sku =
+          typeof item.sku === 'string'
+            ? item.sku.trim()
+            : typeof item.SKU === 'string'
+              ? item.SKU.trim()
+              : '';
+        if (!asin && !sku) return;
+
+        const rawPrice = item.price ?? item.sellingPrice;
+        const parsedPrice =
+          typeof rawPrice === 'number'
+            ? rawPrice
+            : typeof rawPrice === 'string'
+              ? parseFloat(rawPrice)
+              : 0;
+        const price = Number.isFinite(parsedPrice) && parsedPrice > 0 ? parsedPrice : 0;
+        const key = asin ? `asin:${asin.toUpperCase()}` : `sku:${sku}`;
+        const skuKey = sku ? `sku:${sku}` : '';
+        const existing =
+          (skuKey ? products.get(skuKey) : undefined) ??
+          (asin ? products.get(key) : undefined);
+        if (existing) {
+          const merged = {
+            asin: existing.asin || asin.toUpperCase(),
+            sku: existing.sku || sku,
+            price: price || existing.price,
+          };
+          if (skuKey) products.delete(skuKey);
+          if (asin) products.delete(key);
+          products.set(asin ? key : skuKey, merged);
+        } else {
+          products.set(key, { asin: asin.toUpperCase(), sku, price });
+        }
+      });
+    });
+
+    return Array.from(products.values());
+  }, []);
+
+  useEffect(() => {
+    let active = true;
+    void loadCatalogProducts().then((catalog) => {
+      if (!active) return;
+      setCatalogProducts(catalog);
+      if (catalog.length > 0) {
+        const first = catalog[0];
+        setMyAsin(first.asin || first.sku);
+        setMyPrice(first.price > 0 ? String(first.price) : '');
+      }
+    });
+    return () => {
+      active = false;
+    };
+  }, [loadCatalogProducts]);
 
   const fetchTrackedAsins = useCallback(async () => {
     if (!storeId) return [];
@@ -80,12 +183,17 @@ export default function CompetitorAlertsCard({
       return;
     }
 
-    const mine = parseFloat(myPrice || '0');
-    const theirs = parseFloat(compPrice || '0');
+    const parsedMine = parseFloat(myPrice || '0');
+    const parsedTheirs = parseFloat(compPrice || '0');
+    const mine = Number.isFinite(parsedMine) ? parsedMine : 0;
+    const theirs = Number.isFinite(parsedTheirs) ? parsedTheirs : 0;
 
     let alertStatus = 'ok';
     let alertMessage = 'Pricing & Buy Box stable.';
-    if (theirs > 0 && mine > 0 && theirs < mine * 0.9) {
+    if (theirs === 0) {
+      alertStatus = 'ok';
+      alertMessage = 'Monitoring active — rival price will update on next daily sync.';
+    } else if (mine > 0 && theirs < mine * 0.9) {
       const pct = Math.round(((mine - theirs) / mine) * 100);
       alertStatus = 'price_drop';
       alertMessage = `Competitor (${compAsin.trim().toUpperCase()}) is ${pct}% cheaper (₹${theirs} vs ₹${mine}) — Consider a limited-time coupon.`;
@@ -107,10 +215,12 @@ export default function CompetitorAlertsCard({
       return;
     }
 
-    setMyAsin('');
     setCompAsin('');
-    setMyPrice('');
     setCompPrice('');
+    if (catalogProducts.length === 0) {
+      setMyAsin('');
+      setMyPrice('');
+    }
     await loadTrackedAsins();
     setAdding(false);
   };
@@ -138,13 +248,40 @@ export default function CompetitorAlertsCard({
 
       {/* Add ASIN Pair Form */}
       <form onSubmit={handleAddAsin} className="mt-4 grid grid-cols-2 gap-2 sm:grid-cols-5">
-        <input
-          type="text"
-          placeholder="Your ASIN (B0...)"
-          value={myAsin}
-          onChange={(e) => setMyAsin(e.target.value)}
-          className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none"
-        />
+        {catalogProducts.length > 0 ? (
+          <select
+            value={myAsin}
+            onChange={(e) => {
+              const selected = catalogProducts.find(
+                (product) =>
+                  (product.asin || product.sku) === e.target.value,
+              );
+              if (!selected) return;
+              setMyAsin(selected.asin || selected.sku);
+              if (selected.price > 0) setMyPrice(String(selected.price));
+            }}
+            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white focus:border-purple-500 focus:outline-none"
+          >
+            {catalogProducts.map((product) => (
+              <option
+                key={product.asin ? `asin:${product.asin}` : `sku:${product.sku}`}
+                value={product.asin || product.sku}
+              >
+                {product.asin
+                  ? `${product.asin}${product.sku ? ` — ${product.sku}` : ''}`
+                  : product.sku}
+              </option>
+            ))}
+          </select>
+        ) : (
+          <input
+            type="text"
+            placeholder="Your ASIN (B0...)"
+            value={myAsin}
+            onChange={(e) => setMyAsin(e.target.value)}
+            className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none"
+          />
+        )}
         <input
           type="text"
           placeholder="Rival ASIN (B0...)"
@@ -161,7 +298,7 @@ export default function CompetitorAlertsCard({
         />
         <input
           type="number"
-          placeholder="Rival Price (₹)"
+          placeholder="Rival Price (Optional)"
           value={compPrice}
           onChange={(e) => setCompPrice(e.target.value)}
           className="rounded-lg border border-zinc-700 bg-zinc-950 px-3 py-2 text-xs text-white placeholder-zinc-500 focus:border-purple-500 focus:outline-none"
@@ -214,7 +351,7 @@ export default function CompetitorAlertsCard({
                       <span className="text-zinc-500">vs</span>
                       <span className="text-purple-300">{item.competitor_asin}</span>
                       <span className="rounded bg-zinc-800 px-1.5 py-0.5 text-[10px] text-zinc-400">
-                        ₹{item.my_price} vs ₹{item.competitor_price}
+                        ₹{item.my_price} vs {item.competitor_price > 0 ? `₹${item.competitor_price}` : 'Pending Sync'}
                       </span>
                     </div>
                     <p className="mt-0.5 text-[11px] text-zinc-400">
