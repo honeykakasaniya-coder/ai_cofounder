@@ -2,10 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import {
-  selectSubscriptionPlan,
-  type SubscriptionPlan,
-} from "@/lib/subscriptions";
+import type { SubscriptionPlan } from "@/lib/subscriptions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
 
 export function HomeHeaderActions() {
@@ -111,13 +108,30 @@ export function PlanActionButton({
         return;
       }
 
-      const {
-        data: { session },
-        error: sessionError,
-      } = await supabase.auth.getSession();
-      if (sessionError) throw sessionError;
+      const { error: subscriptionError } = await supabase
+        .from("user_subscriptions")
+        .upsert(
+          {
+            user_id: user.id,
+            plan,
+            status: plan === "starter" ? "active" : "trialing",
+            trial_ends_at:
+              plan === "starter"
+                ? null
+                : new Date(
+                    Date.now() + 30 * 24 * 60 * 60 * 1000,
+                  ).toISOString(),
+            ai_messages_limit: plan === "starter" ? 15 : -1,
+            max_stores: plan === "starter" ? 1 : plan === "growth" ? 3 : 999,
+            updated_at: new Date().toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
+      if (subscriptionError) {
+        setError(subscriptionError.message);
+        return;
+      }
 
-      await selectSubscriptionPlan(user.id, plan, session?.access_token);
       router.push("/dashboard");
     } catch (caughtError) {
       setError(

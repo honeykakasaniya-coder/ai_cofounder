@@ -12,10 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import {
-  readSubscriptionPlanFromUrl,
-  selectSubscriptionPlan,
-} from "@/lib/subscriptions";
+import { readSubscriptionPlanFromUrl } from "@/lib/subscriptions";
 
 const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
 type StorePlatform = (typeof platforms)[number];
@@ -79,17 +76,35 @@ export default function OnboardingPage() {
             new URLSearchParams(window.location.search).get("addStore") === "1";
           const pendingPlan = readSubscriptionPlanFromUrl();
           if (pendingPlan) {
-            const {
-              data: { session },
-              error: sessionError,
-            } = await supabase.auth.getSession();
-            if (sessionError) throw sessionError;
+            const { error: subscriptionError } = await supabase
+              .from("user_subscriptions")
+              .upsert(
+                {
+                  user_id: currentUser.id,
+                  plan: pendingPlan,
+                  status: pendingPlan === "starter" ? "active" : "trialing",
+                  trial_ends_at:
+                    pendingPlan === "starter"
+                      ? null
+                      : new Date(
+                          Date.now() + 30 * 24 * 60 * 60 * 1000,
+                        ).toISOString(),
+                  ai_messages_limit: pendingPlan === "starter" ? 15 : -1,
+                  max_stores:
+                    pendingPlan === "starter"
+                      ? 1
+                      : pendingPlan === "growth"
+                        ? 3
+                        : 999,
+                  updated_at: new Date().toISOString(),
+                },
+                { onConflict: "user_id" },
+              );
+            if (subscriptionError) {
+              if (active) setAuthError(subscriptionError.message);
+              return;
+            }
 
-            await selectSubscriptionPlan(
-              currentUser.id,
-              pendingPlan,
-              session?.access_token,
-            );
             router.push("/dashboard");
             return;
           }
@@ -188,17 +203,35 @@ export default function OnboardingPage() {
 
       const pendingPlan = readSubscriptionPlanFromUrl();
       if (pendingPlan) {
-        const {
-          data: { session },
-          error: sessionError,
-        } = await supabase.auth.getSession();
-        if (sessionError) throw sessionError;
+        const { error: subscriptionError } = await supabase
+          .from("user_subscriptions")
+          .upsert(
+            {
+              user_id: result.data.user.id,
+              plan: pendingPlan,
+              status: pendingPlan === "starter" ? "active" : "trialing",
+              trial_ends_at:
+                pendingPlan === "starter"
+                  ? null
+                  : new Date(
+                      Date.now() + 30 * 24 * 60 * 60 * 1000,
+                    ).toISOString(),
+              ai_messages_limit: pendingPlan === "starter" ? 15 : -1,
+              max_stores:
+                pendingPlan === "starter"
+                  ? 1
+                  : pendingPlan === "growth"
+                    ? 3
+                    : 999,
+              updated_at: new Date().toISOString(),
+            },
+            { onConflict: "user_id" },
+          );
+        if (subscriptionError) {
+          setAuthError(subscriptionError.message);
+          return;
+        }
 
-        await selectSubscriptionPlan(
-          result.data.user.id,
-          pendingPlan,
-          session?.access_token,
-        );
         router.push("/dashboard");
         return;
       }
