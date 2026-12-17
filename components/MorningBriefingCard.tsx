@@ -80,7 +80,7 @@ export default function MorningBriefingCard({
             <>
               <span>Daily Briefing</span>
               <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium">
-                2 cr
+                2 credits
               </span>
             </>
           )}

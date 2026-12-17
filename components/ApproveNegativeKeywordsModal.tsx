@@ -194,7 +194,7 @@ export default function ApproveNegativeKeywordsModal({
                   </span>
                   {!executing && (
                     <span className="rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
-                      2 cr
+                      2 credits
                     </span>
                   )}
                 </button>

@@ -68,7 +68,7 @@ export default function CreditConfirmationModal({
             onClick={() => onConfirm(alwaysAllow)}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
           >
-            Confirm &amp; Spend {cost} cr
+            Confirm &amp; Spend {cost} {cost === 1 ? "credit" : "credits"}
           </button>
         </div>
       </section>

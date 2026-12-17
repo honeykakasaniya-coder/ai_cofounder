@@ -362,7 +362,7 @@ export default function FloatingCofounderDock({
               setVoiceMode(true);
               toggleListening();
             }}
-            title="Speak to AI Co-Founder (2 cr)"
+            title="Speak to AI Co-Founder (2 credits)"
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs transition ${
               isListening
                 ? 'bg-rose-600 text-white animate-pulse'
@@ -415,7 +415,7 @@ export default function FloatingCofounderDock({
                 >
                   <span>Voice + Text</span>
                   <span className="ml-1 rounded-full bg-white/10 px-1 text-[9px]">
-                    2 cr
+                    2 credits
                   </span>
                 </button>
               </div>
@@ -448,7 +448,7 @@ export default function FloatingCofounderDock({
               }}
               className="rounded-lg border border-zinc-800 px-2.5 py-1.5 text-[10px] text-zinc-300 hover:bg-zinc-900"
             >
-              Review Reply <span className="text-zinc-500">(1 cr)</span>
+              Review Reply <span className="text-zinc-500">(1 credit)</span>
             </button>
             <button
               type="button"
@@ -459,7 +459,7 @@ export default function FloatingCofounderDock({
               }}
               className="rounded-lg border border-zinc-800 px-2.5 py-1.5 text-[10px] text-zinc-300 hover:bg-zinc-900"
             >
-              Listing SEO <span className="text-zinc-500">(2 cr)</span>
+              Listing SEO <span className="text-zinc-500">(2 credits)</span>
             </button>
           </div>
 
@@ -498,7 +498,7 @@ export default function FloatingCofounderDock({
               >
                 {toolLoading
                   ? 'Generating...'
-                  : `Generate (${quickTool === 'reply' ? '1' : '2'} cr)`}
+                  : `Generate (${quickTool === 'reply' ? '1 credit' : '2 credits'})`}
               </button>
               {toolError && (
                 <p className="text-[11px] text-rose-300">{toolError}</p>
@@ -612,7 +612,7 @@ export default function FloatingCofounderDock({
             >
               Send{' '}
               <span className="text-[10px] text-indigo-200">
-                {voiceMode ? '2' : '1'} cr
+                {voiceMode ? '2 credits' : '1 credit'}
               </span>
             </button>
           </form>

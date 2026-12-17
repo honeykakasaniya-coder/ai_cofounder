@@ -983,7 +983,7 @@ export default function DashboardPage() {
                             <>
                               Approve move
                               <span className="rounded-full bg-zinc-200/15 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
-                                3 cr
+                                3 credits
                               </span>
                             </>
                           )}
