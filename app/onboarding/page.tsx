@@ -79,7 +79,17 @@ export default function OnboardingPage() {
             new URLSearchParams(window.location.search).get("addStore") === "1";
           const pendingPlan = readSubscriptionPlanFromUrl();
           if (pendingPlan) {
-            await selectSubscriptionPlan(currentUser.id, pendingPlan);
+            const {
+              data: { session },
+              error: sessionError,
+            } = await supabase.auth.getSession();
+            if (sessionError) throw sessionError;
+
+            await selectSubscriptionPlan(
+              currentUser.id,
+              pendingPlan,
+              session?.access_token,
+            );
             router.push("/dashboard");
             return;
           }
@@ -178,7 +188,17 @@ export default function OnboardingPage() {
 
       const pendingPlan = readSubscriptionPlanFromUrl();
       if (pendingPlan) {
-        await selectSubscriptionPlan(result.data.user.id, pendingPlan);
+        const {
+          data: { session },
+          error: sessionError,
+        } = await supabase.auth.getSession();
+        if (sessionError) throw sessionError;
+
+        await selectSubscriptionPlan(
+          result.data.user.id,
+          pendingPlan,
+          session?.access_token,
+        );
         router.push("/dashboard");
         return;
       }

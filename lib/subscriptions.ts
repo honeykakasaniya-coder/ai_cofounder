@@ -10,21 +10,22 @@ export function readSubscriptionPlanFromUrl(): SubscriptionPlan | null {
 export async function selectSubscriptionPlan(
   userId: string,
   plan: SubscriptionPlan,
+  accessToken: string | undefined,
 ) {
   const response = await fetch("/api/subscription/select", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ userId, plan }),
+    body: JSON.stringify({ userId, plan, accessToken }),
   });
-  const result: unknown = await response.json();
+  const data: unknown = await response.json();
 
   if (!response.ok) {
     const message =
-      typeof result === "object" &&
-      result !== null &&
-      "error" in result &&
-      typeof result.error === "string"
-        ? result.error
+      typeof data === "object" &&
+      data !== null &&
+      "error" in data &&
+      typeof data.error === "string"
+        ? data.error
         : "We couldn't start your plan. Please try again.";
     throw new Error(message);
   }

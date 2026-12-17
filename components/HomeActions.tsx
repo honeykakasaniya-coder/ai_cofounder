@@ -111,7 +111,13 @@ export function PlanActionButton({
         return;
       }
 
-      await selectSubscriptionPlan(user.id, plan);
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+
+      await selectSubscriptionPlan(user.id, plan, session?.access_token);
       router.push("/dashboard");
     } catch (caughtError) {
       setError(
