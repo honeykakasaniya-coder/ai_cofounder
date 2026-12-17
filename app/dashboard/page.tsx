@@ -147,6 +147,8 @@ export default function DashboardPage() {
   const [creditModalOpen, setCreditModalOpen] = useState(false);
   const [creditModalAction, setCreditModalAction] = useState<string>();
   const [creditModalRemaining, setCreditModalRemaining] = useState<number>();
+  const [dismissedEmptyBalanceKey, setDismissedEmptyBalanceKey] =
+    useState<string | null>(null);
   const [creditConfirmation, setCreditConfirmation] =
     useState<CreditConfirmationRequest | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>("7D");
@@ -156,6 +158,21 @@ export default function DashboardPage() {
   >(null);
 
   const demoMode = store?.platform === "Demo Store";
+  const totalCreditsRemaining = subscription
+    ? subscription.ai_messages_limit < 0
+      ? Number.POSITIVE_INFINITY
+      : Math.max(
+          0,
+          subscription.ai_messages_limit - subscription.ai_messages_used,
+        ) + Math.max(0, subscription.bonus_credits ?? 0)
+    : null;
+  const hasNoCredits =
+    totalCreditsRemaining !== null && totalCreditsRemaining <= 0;
+  const creditBalanceKey = subscription
+    ? `${subscription.ai_messages_used}:${subscription.ai_messages_limit}:${subscription.bonus_credits ?? 0}`
+    : "";
+  const showEmptyCreditLock =
+    hasNoCredits && dismissedEmptyBalanceKey !== creditBalanceKey;
 
   const requestCreditConfirmation = useCallback(
     (request: CreditConfirmationRequest) =>
@@ -997,10 +1014,20 @@ export default function DashboardPage() {
       />
 
       <CreditUpgradeModal
-        isOpen={creditModalOpen}
-        actionName={creditModalAction}
-        remainingCredits={creditModalRemaining}
-        onClose={() => setCreditModalOpen(false)}
+        isOpen={creditModalOpen || showEmptyCreditLock}
+        isExhausted={hasNoCredits}
+        actionName={creditModalOpen ? creditModalAction : undefined}
+        remainingCredits={
+          creditModalOpen
+            ? creditModalRemaining
+            : totalCreditsRemaining ?? 0
+        }
+        onClose={() => {
+          setCreditModalOpen(false);
+          if (hasNoCredits) {
+            setDismissedEmptyBalanceKey(creditBalanceKey);
+          }
+        }}
       />
 
       {creditConfirmation && (

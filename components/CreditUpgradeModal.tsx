@@ -4,6 +4,7 @@ import Link from "next/link";
 
 interface CreditUpgradeModalProps {
   isOpen: boolean;
+  isExhausted: boolean;
   actionName?: string;
   remainingCredits?: number;
   onClose: () => void;
@@ -11,6 +12,7 @@ interface CreditUpgradeModalProps {
 
 export default function CreditUpgradeModal({
   isOpen,
+  isExhausted,
   actionName,
   remainingCredits,
   onClose,
@@ -26,15 +28,16 @@ export default function CreditUpgradeModal({
         className="w-full max-w-md rounded-2xl border border-zinc-700 bg-[#111113] p-6 text-zinc-200 shadow-2xl"
       >
         <h2 id="credit-upgrade-title" className="text-lg font-semibold text-white">
-          Out of AI Credits
+          {isExhausted
+            ? "Out of AI Credits"
+            : "More Credits Needed for This Action"}
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-400">
-          {actionName
-            ? `You have ${remainingCredits ?? 0} credit${
+          {isExhausted
+            ? "Your credit balance is 0. Upgrade your plan or buy +250 Bonus Credits to unlock dashboard actions."
+            : `You have ${remainingCredits ?? 0} credit${
                 remainingCredits === 1 ? "" : "s"
-              } remaining, but ${actionName} needs more. `
-            : ""}
-          Upgrade your plan or buy +250 Bonus Credits to keep using this feature.
+              } remaining, but ${actionName ?? "this action"} needs more. Upgrade your plan or buy +250 Bonus Credits to continue.`}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <button
