@@ -128,3 +128,15 @@
     @apply font-sans;
   }
 }
+/* Give all buttons subtle, professional rounded corners globally */
+button,
+a[class*="bg-"],
+[role="button"] {
+  border-radius: 6px !important;
+}
+
+/* Keep toggle switches circular */
+button[role="switch"],
+button[aria-pressed] {
+  border-radius: 9999px !important;
+}
