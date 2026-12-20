@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
 import { detectAndAnalyzeReport } from '@/lib/amazonParsers';
-
+import { runCsvAutoAnalysis } from '@/lib/autoStoreAnalysis';
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
 }
@@ -105,7 +105,24 @@ export async function POST(req: NextRequest) {
         { onConflict: 'user_id,platform' }
      );
     }
+// 6.5 Auto-run Buy Box & Profit Leak analysis on the uploaded store data
+    const { data: integration } = await supabaseAdmin
+      .from('store_integrations')
+      .select('access_token')
+      .eq('user_id', user.id)
+      .maybeSingle();
 
+    const { data: uploadedSkus } = await supabaseAdmin
+      .from('sku_master')
+      .select('asin, sku, title, price, net_margin, ad_spend, sales, return_rate')
+      .eq('user_id', user.id);
+
+    await runCsvAutoAnalysis(
+      user.id,
+      uploadedSkus || [],
+      supabaseAdmin,
+      integration?.access_token
+    );
     // 7. Return the instant diagnostic results back to the dashboard
     return NextResponse.json({
       success: true,
