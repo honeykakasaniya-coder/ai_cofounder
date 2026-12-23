@@ -1,3 +1,4 @@
+import Link from "next/link";
 import {
   ArrowDownRight,
   ArrowUpRight,
@@ -7,12 +8,13 @@ import {
   Wallet,
 } from "lucide-react";
 import DemoDashboardFeatures from "@/components/DemoDashboardFeatures";
+import LandingCurrencyAmount from "@/components/LandingCurrencyAmount";
 import { mockDemoFeatures } from "@/lib/mockStoreData";
 
 const metrics = [
   {
     label: "Net Profit",
-    value: "₹1,42,500",
+    value: <LandingCurrencyAmount kind="netProfit" />,
     change: "+12.8%",
     icon: CircleDollarSign,
     positive: true,
@@ -104,12 +106,16 @@ export default function DashboardPreview() {
               </p>
               <p className="mt-1.5 text-sm leading-6 text-zinc-200">
                 Alert: SKU #04 ad spend rose 35% today with 0 conversions. Pause
-                campaign to save ₹3,500.
+                campaign to save{" "}
+                <LandingCurrencyAmount kind="alertSavings" />.
               </p>
             </div>
-            <span className="mt-3 inline-flex shrink-0 rounded-full border border-amber-400/25 px-3 py-1.5 text-xs font-medium text-amber-200 sm:ml-auto sm:mt-0">
+            <Link
+              href="/demo?tab=suggestions"
+              className="mt-3 inline-flex shrink-0 rounded-full border border-amber-400/25 px-3 py-1.5 text-xs font-medium text-amber-200 transition-colors hover:bg-amber-400/10 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-300 sm:ml-auto sm:mt-0"
+            >
               Review action
-            </span>
+            </Link>
           </div>
         </div>
       </div>

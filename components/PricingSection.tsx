@@ -1,12 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Check, ShieldCheck, Sparkles } from "lucide-react";
 import { PlanActionButton } from "@/components/HomeActions";
 import UpgradeModal from "@/components/UpgradeModal";
+import {
+  getBrowserDefaultCurrency,
+  setLandingCurrency,
+  type Currency,
+} from "@/lib/currency";
 import type { SubscriptionPlan } from "@/lib/subscriptions";
-
-type Currency = "INR" | "USD";
 
 const planIds: Record<string, SubscriptionPlan> = {
   Starter: "starter",
@@ -27,7 +30,7 @@ const plans = [
   },
   {
     name: "Growth",
-    prices: { INR: "₹1,499", USD: "$29" },
+    prices: { INR: "₹1,499", USD: "$19" },
     features: [
       "Up to 3 Stores",
       "6-in-1 Amazon Profit & Risk Diagnostics",
@@ -41,7 +44,7 @@ const plans = [
   },
   {
     name: "Scale",
-    prices: { INR: "₹3,999", USD: "$69" },
+    prices: { INR: "₹3,999", USD: "$49" },
     features: [
       "Unlimited Stores & Team Members",
       "6-in-1 Amazon Profit & Risk Diagnostics",
@@ -49,7 +52,7 @@ const plans = [
       "Automated 8:00 AM Email, Slack & WhatsApp Digest",
       "Competitor Price & Buy Box Radar",
       "1-Click AI Action Execution",
-      "Automated Weekly P&L & GST/Tax Reports",
+      "Automated Weekly P&L & Tax & GST Reports",
     ],
     highlighted: false,
   },
@@ -57,18 +60,30 @@ const plans = [
 
 export default function PricingSection() {
   const [currency, setCurrency] = useState<Currency>("INR");
+  const hasManuallySelectedCurrency = useRef(false);
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(
     null,
   );
 
   useEffect(() => {
+    const defaultCurrency = getBrowserDefaultCurrency();
+    if (!hasManuallySelectedCurrency.current) {
+      setCurrency(defaultCurrency);
+      setLandingCurrency(defaultCurrency);
+    }
+
     const params = new URLSearchParams(window.location.search);
     const plan = params.get("checkout_plan");
     if (plan === "growth" || plan === "scale") {
-      const requestedCurrency = params.get("currency") === "USD" ? "USD" : "INR";
+      const currencyParam = params.get("currency");
+      const requestedCurrency =
+        currencyParam === "INR" || currencyParam === "USD"
+          ? currencyParam
+          : defaultCurrency;
       const timer = window.setTimeout(() => {
         setSelectedPlan(plan);
         setCurrency(requestedCurrency);
+        setLandingCurrency(requestedCurrency);
       }, 0);
       window.history.replaceState(null, "", "/#pricing");
       return () => window.clearTimeout(timer);
@@ -88,7 +103,11 @@ export default function PricingSection() {
               key={option}
               type="button"
               aria-pressed={currency === option}
-              onClick={() => setCurrency(option)}
+              onClick={() => {
+                hasManuallySelectedCurrency.current = true;
+                setCurrency(option);
+                setLandingCurrency(option);
+              }}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 currency === option
                   ? "bg-white text-zinc-950"

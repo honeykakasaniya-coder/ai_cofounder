@@ -4,15 +4,20 @@ import {
   ArrowRight,
   BadgeCheck,
   BrainCircuit,
+  CircleDollarSign,
   Database,
   LockKeyhole,
+  Mail,
+  MessageCircle,
   ShieldCheck,
   Sparkles,
   UserRoundCheck,
   Send,
+  BellRing,
 } from "lucide-react";
 import { HomeHeaderActions } from "@/components/HomeActions";
 import DashboardPreview from "@/components/DashboardPreview";
+import LandingCurrencyAmount from "@/components/LandingCurrencyAmount";
 import PricingSection from "@/components/PricingSection";
 
 const pillars = [
@@ -122,6 +127,47 @@ export default function Home() {
         </section>
 
         <section
+          aria-labelledby="how-it-works-steps-heading"
+          className="mx-auto max-w-6xl px-6 pb-12 sm:pb-16"
+        >
+          <h2
+            id="how-it-works-steps-heading"
+            className="mb-5 text-center text-xs font-semibold uppercase tracking-[0.2em] text-zinc-500"
+          >
+            How It Works
+          </h2>
+          <ol className="grid gap-3 rounded-2xl border border-zinc-800 bg-zinc-900/40 p-4 sm:grid-cols-3 sm:gap-0 sm:p-5">
+            {[
+              "Connect Store in 60s",
+              "Add Product Costs",
+              "Get Daily AI Profit Alerts",
+            ].map((step, index) => (
+              <li
+                key={step}
+                className="flex items-center gap-3 text-sm font-medium text-zinc-200 sm:justify-center sm:px-3"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-emerald-500/25 bg-emerald-500/10 text-xs font-semibold text-emerald-300">
+                  {index + 1}
+                </span>
+                <span>{step}</span>
+                {index < 2 && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="ml-auto h-4 w-4 text-zinc-600 sm:hidden"
+                  />
+                )}
+                {index < 2 && (
+                  <ArrowRight
+                    aria-hidden="true"
+                    className="hidden h-4 w-4 text-zinc-600 sm:block"
+                  />
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+
+        <section
           aria-label="Security and privacy"
           className="border-y border-zinc-800/70 bg-zinc-900/30"
         >
@@ -192,13 +238,135 @@ export default function Home() {
           </div>
         </section>
 
+        <section
+          aria-labelledby="morning-digest-heading"
+          className="mx-auto grid max-w-6xl items-center gap-12 px-6 pb-24 sm:pb-28 lg:grid-cols-2 lg:gap-16"
+        >
+          <div>
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-emerald-400">
+              Morning Profit Digest
+            </p>
+            <h2
+              id="morning-digest-heading"
+              className="mt-3 max-w-xl text-3xl font-bold tracking-tight text-white sm:text-4xl"
+            >
+              Wake Up to Your True Numbers at 8:00 AM
+            </h2>
+            <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400">
+              Start every day with the store signals that matter, delivered
+              straight to WhatsApp or Email.
+            </p>
+            <ul className="mt-8 space-y-5">
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-emerald-500/20 bg-emerald-500/10 text-emerald-400">
+                  <CircleDollarSign aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <span className="text-sm leading-6 text-zinc-300">
+                  See daily net profit after ad spend, fees, and refunds.
+                </span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-amber-500/20 bg-amber-500/10 text-amber-300">
+                  <BellRing aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <span className="text-sm leading-6 text-zinc-300">
+                  Catch ad-waste alerts before another day of spend slips away.
+                </span>
+              </li>
+              <li className="flex items-start gap-3">
+                <span className="mt-0.5 flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-sky-500/20 bg-sky-500/10 text-sky-300">
+                  <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                </span>
+                <span className="text-sm leading-6 text-zinc-300">
+                  Spot top-performing SKUs and know what to scale next.
+                </span>
+              </li>
+            </ul>
+            <div className="mt-7 flex flex-wrap gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-xs font-medium text-zinc-300">
+                <MessageCircle aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
+                WhatsApp
+              </span>
+              <span className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-xs font-medium text-zinc-300">
+                <Mail aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
+                Email
+              </span>
+            </div>
+          </div>
+
+          <div className="mx-auto w-full max-w-md rounded-3xl border border-zinc-800 bg-[#101012] p-3 shadow-[0_28px_90px_-40px_rgba(16,185,129,0.3)] sm:p-4">
+            <div className="flex items-center gap-3 border-b border-zinc-800/80 px-2 pb-4">
+              <div className="flex h-10 w-10 items-center justify-center rounded-full bg-emerald-500/15 text-emerald-400">
+                <MessageCircle aria-hidden="true" className="h-5 w-5" />
+              </div>
+              <div>
+                <p className="text-sm font-semibold text-white">CoFounder.ai</p>
+                <p className="mt-0.5 text-xs text-zinc-500">Daily store update</p>
+              </div>
+              <span className="ml-auto rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">
+                WhatsApp
+              </span>
+            </div>
+            <div className="px-1 pt-4 sm:px-2">
+              <div className="rounded-2xl rounded-tl-sm border border-zinc-800 bg-zinc-900/80 p-4 sm:p-5">
+                <p className="text-xs font-semibold text-zinc-200">
+                  8:00 AM <span className="text-zinc-500">•</span>{" "}
+                  CoFounder.ai Daily Digest
+                </p>
+                <p className="mt-1 text-[11px] text-zinc-500">Yesterday at a glance</p>
+                <div className="mt-4 space-y-3">
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <span className="text-zinc-400">Yesterday&apos;s Revenue</span>
+                    <span className="font-medium tabular-nums text-zinc-100">
+                      <LandingCurrencyAmount kind="yesterdayRevenue" />
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 text-sm">
+                    <span className="text-zinc-400">Ad Spend</span>
+                    <span className="font-medium tabular-nums text-zinc-100">
+                      <LandingCurrencyAmount kind="adSpend" />
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between gap-4 border-t border-zinc-800 pt-3 text-sm">
+                    <span className="font-medium text-zinc-200">True Net Profit</span>
+                    <span className="font-semibold tabular-nums text-emerald-300">
+                      <LandingCurrencyAmount kind="netProfit" />
+                    </span>
+                  </div>
+                </div>
+                <div className="mt-4 rounded-xl border border-amber-500/20 bg-amber-500/[0.07] p-3">
+                  <p className="text-[11px] font-semibold uppercase tracking-wider text-amber-300">
+                    1 urgent SKU alert
+                  </p>
+                  <p className="mt-1.5 text-xs leading-5 text-zinc-300">
+                    SKU #04 ad spend is up 35% with 0 conversions.
+                  </p>
+                </div>
+                <Link
+                  href="/demo"
+                  className="mt-4 inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-300 transition-colors hover:text-emerald-200"
+                >
+                  View Full Breakdown in Dashboard
+                  <ArrowRight aria-hidden="true" className="h-3.5 w-3.5" />
+                </Link>
+              </div>
+            </div>
+          </div>
+        </section>
+
         <PricingSection />
       </main>
 
       <footer className="border-t border-zinc-900">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-7 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
           <span>© 2026 CoFounder.ai. All rights reserved.</span>
-          <div className="flex items-center gap-4">
+          <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            <Link
+              href="/calculator"
+              className="text-emerald-400 hover:underline"
+            >
+              Free True Profit Margin Calculator
+            </Link>
             <a
               href="https://wa.me"
               target="_blank"
