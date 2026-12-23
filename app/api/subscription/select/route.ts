@@ -3,24 +3,49 @@ import { createClient } from '@supabase/supabase-js';
 
 export async function POST(req: Request) {
   try {
-    const { userId, plan, accessToken } = (await req.json()) as {
-      userId: string;
+    const body = (await req.json()) as {
       plan: 'starter' | 'growth' | 'scale';
-      accessToken?: string;
     };
+    const plan = body.plan;
 
-    if (!userId || !['starter', 'growth', 'scale'].includes(plan)) {
-      return NextResponse.json({ error: 'Invalid user or plan' }, { status: 400 });
+    if (!['starter', 'growth', 'scale'].includes(plan)) {
+      return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
     }
 
-    const supabaseKey =
-      process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+    if (
+      plan !== 'starter' &&
+      process.env.NEXT_PUBLIC_BILLING_MODE !== 'trial_bypass'
+    ) {
+      return NextResponse.json(
+        { error: 'Trial activation is not enabled.' },
+        { status: 403 },
+      );
+    }
 
-    const supabase = createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, supabaseKey, {
-      global: accessToken
-        ? { headers: { Authorization: `Bearer ${accessToken}` } }
-        : undefined,
-    });
+    const authorization = req.headers.get('authorization');
+    const token = authorization?.startsWith('Bearer ')
+      ? authorization.slice('Bearer '.length)
+      : null;
+    const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+    const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+    if (!supabaseUrl || !serviceRoleKey) {
+      return NextResponse.json(
+        { error: 'Supabase service credentials are not configured.' },
+        { status: 500 },
+      );
+    }
+    if (!token) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const {
+      data: { user },
+      error: authError,
+    } = await supabase.auth.getUser(token);
+    if (authError || !user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
 
     const planConfig = {
       starter: {
@@ -43,18 +68,30 @@ export async function POST(req: Request) {
       },
     }[plan];
 
+    const now = new Date().toISOString();
     const { error } = await supabase.from('user_subscriptions').upsert(
       {
-        user_id: userId,
+        user_id: user.id,
         plan,
         ...planConfig,
-        updated_at: new Date().toISOString(),
+        updated_at: now,
       },
       { onConflict: 'user_id' }
     );
 
     if (error) {
       return NextResponse.json({ error: error.message }, { status: 500 });
+    }
+
+    const { error: profileError } = await supabase
+      .from('profiles')
+      .update({
+        plan_tier: plan,
+        trial_ends_at: planConfig.trial_ends_at,
+      })
+      .eq('id', user.id);
+    if (profileError) {
+      return NextResponse.json({ error: profileError.message }, { status: 500 });
     }
 
     return NextResponse.json({ success: true, plan, ...planConfig });

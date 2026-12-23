@@ -21,12 +21,14 @@ interface SalesProfitChartProps {
   data: DailyMetricPoint[];
   range: '7D' | '30D' | '90D';
   onRangeChange: (range: '7D' | '30D' | '90D') => void;
+  showRangeControls?: boolean;
 }
 
 export default function SalesProfitChart({
   data,
   range,
   onRangeChange,
+  showRangeControls = true,
 }: SalesProfitChartProps) {
   return (
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-5">
@@ -36,22 +38,23 @@ export default function SalesProfitChart({
           <p className="text-xs text-zinc-400">Track revenue momentum against true post-fee margin</p>
         </div>
 
-        {/* Date Range Filter Pills */}
-        <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
-          {(['7D', '30D', '90D'] as const).map((item) => (
-            <button
-              key={item}
-              onClick={() => onRangeChange(item)}
-              className={`rounded-md px-3 py-1 text-xs font-medium transition ${
-                range === item
-                  ? 'bg-emerald-600 text-white shadow'
-                  : 'text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {item}
-            </button>
-          ))}
-        </div>
+        {showRangeControls && (
+          <div className="flex items-center gap-1 rounded-lg border border-zinc-800 bg-zinc-950 p-1">
+            {(['7D', '30D', '90D'] as const).map((item) => (
+              <button
+                key={item}
+                onClick={() => onRangeChange(item)}
+                className={`rounded-md px-3 py-1 text-xs font-medium transition ${
+                  range === item
+                    ? 'bg-emerald-600 text-white shadow'
+                    : 'text-zinc-400 hover:text-zinc-200'
+                }`}
+              >
+                {item}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="h-60 w-full">

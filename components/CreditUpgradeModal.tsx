@@ -1,13 +1,12 @@
 "use client";
 
-import Link from "next/link";
-
 interface CreditUpgradeModalProps {
   isOpen: boolean;
   isExhausted: boolean;
   actionName?: string;
   remainingCredits?: number;
   onClose: () => void;
+  onUpgrade?: () => void;
 }
 
 export default function CreditUpgradeModal({
@@ -16,6 +15,7 @@ export default function CreditUpgradeModal({
   actionName,
   remainingCredits,
   onClose,
+  onUpgrade,
 }: CreditUpgradeModalProps) {
   if (!isOpen) return null;
 
@@ -47,13 +47,16 @@ export default function CreditUpgradeModal({
           >
             Not now
           </button>
-          <Link
-            href="/#pricing"
-            onClick={onClose}
+          <button
+            type="button"
+            onClick={() => {
+              onClose();
+              onUpgrade?.();
+            }}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
           >
             Upgrade Plan / Buy +250 Credits
-          </Link>
+          </button>
         </div>
       </section>
     </div>

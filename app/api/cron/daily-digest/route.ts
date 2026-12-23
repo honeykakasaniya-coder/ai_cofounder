@@ -1,160 +1,306 @@
-import { NextResponse } from 'next/server';
-import { createClient } from '@supabase/supabase-js';
-import { Resend } from 'resend';
+import { NextResponse } from "next/server";
+import { createClient } from "@supabase/supabase-js";
 
-const supabase = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!
-);
+type DailyMetric = Record<string, unknown> & {
+  date?: string;
+  day?: string;
+  period?: string;
+  grossSales?: number | string;
+  gross_sales?: number | string;
+  sales?: number | string;
+  revenue?: number | string;
+  adSpend?: number | string;
+  ad_spend?: number | string;
+  costOfGoods?: number | string;
+  cost_of_goods?: number | string;
+  cogs?: number | string;
+  shippingCost?: number | string;
+  shipping_cost?: number | string;
+};
 
-const resend = process.env.RESEND_API_KEY ? new Resend(process.env.RESEND_API_KEY) : null;
+type DigestResult = {
+  userId: string;
+  status: "sent" | "failed";
+  error?: string;
+};
 
-export async function GET(req: Request) {
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function getYesterdayInIndia() {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kolkata",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).formatToParts(new Date());
+  const year = Number(parts.find((part) => part.type === "year")?.value);
+  const month = Number(parts.find((part) => part.type === "month")?.value);
+  const day = Number(parts.find((part) => part.type === "day")?.value);
+  return new Date(Date.UTC(year, month - 1, day - 1))
+    .toISOString()
+    .slice(0, 10);
+}
+
+function getDailyMetrics(value: unknown): DailyMetric[] {
+  if (Array.isArray(value)) {
+    return value.filter(isRecord) as DailyMetric[];
+  }
+  if (isRecord(value)) {
+    return Object.entries(value)
+      .filter((entry): entry is [string, Record<string, unknown>] =>
+        isRecord(entry[1]),
+      )
+      .map(([date, metric]) => ({ date, ...metric }));
+  }
+  return [];
+}
+
+function getMetricDate(metric: DailyMetric) {
+  return String(metric.date ?? metric.day ?? metric.period ?? "").slice(0, 10);
+}
+
+function amount(value: unknown) {
+  const parsed = Number(value);
+  return Number.isFinite(parsed) ? parsed : 0;
+}
+
+function formatRupees(value: number) {
+  return `₹${value.toLocaleString("en-IN", { maximumFractionDigits: 2 })}`;
+}
+
+export async function GET(request: Request) {
+  const cronSecret = process.env.CRON_SECRET;
+  if (!cronSecret) {
+    return NextResponse.json(
+      { error: "CRON_SECRET is not configured." },
+      { status: 500 },
+    );
+  }
+
+  const authorization = request.headers.get("authorization");
+  const providedSecret =
+    request.headers.get("x-cron-secret") ||
+    (authorization?.startsWith("Bearer ")
+      ? authorization.slice("Bearer ".length)
+      : null);
+  if (providedSecret !== cronSecret) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
+
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
+  const whatsappToken = process.env.WHATSAPP_TOKEN;
+  const whatsappPhoneId = process.env.WHATSAPP_PHONE_ID;
+  if (!supabaseUrl || !serviceRoleKey) {
+    return NextResponse.json(
+      { error: "Supabase service credentials are not configured." },
+      { status: 500 },
+    );
+  }
+  if (!whatsappToken || !whatsappPhoneId) {
+    return NextResponse.json(
+      { error: "WhatsApp Cloud API credentials are not configured." },
+      { status: 500 },
+    );
+  }
+
   try {
-    // Keep your existing CRON_SECRET security check
-    const authHeader = req.headers.get('authorization');
-    if (
-      process.env.CRON_SECRET &&
-      authHeader !== `Bearer ${process.env.CRON_SECRET}`
-    ) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    const supabase = createClient(supabaseUrl, serviceRoleKey);
+    const { data: profiles, error: profilesError } = await supabase
+      .from("profiles")
+      .select("id, plan_tier, whatsapp_number")
+      .in("plan_tier", ["growth", "scale"])
+      .not("whatsapp_number", "is", null);
 
-    // 1. Fetch all connected stores from Supabase
-    const { data: stores, error } = await supabase
-      .from('store_integrations')
-      .select('id, user_id, store_name, gross_sales, orders_count, slack_webhook_url, daily_email_enabled, owner_email');
+    if (profilesError) throw profilesError;
 
-    if (error) {
-      return NextResponse.json({ error: error.message }, { status: 500 });
-    }
+    const yesterday = getYesterdayInIndia();
+    const results: DigestResult[] = [];
 
-    const activeStores = stores && stores.length > 0 ? stores : [null];
-    const allResults: Array<Record<string, unknown>> = [];
+    for (const profile of profiles || []) {
+      const { data: integrations, error: integrationsError } = await supabase
+        .from("store_integrations")
+        .select("gross_sales, daily_metrics, daily_sales, sales_data, daily_data")
+        .eq("user_id", profile.id);
+      if (integrationsError) throw integrationsError;
 
-    for (const store of activeStores) {
-      const storeName = store?.store_name || 'arkavio';
-      const grossSales = Number(store?.gross_sales || 0);
-      const ordersCount = Number(store?.orders_count || 0);
+      const { data: skus, error: skuError } = await supabase
+        .from("sku_master")
+        .select("sku, title, sales, ad_spend")
+        .eq("user_id", profile.id);
+      if (skuError) throw skuError;
 
-      // Keep your existing AI action savings calculation
-      let actionsQuery = supabase
-        .from('ai_executed_actions')
-        .select('estimated_savings');
-      if (store?.id) {
-        actionsQuery = actionsQuery.eq('store_id', store.id);
+      const { data: costs, error: costsError } = await supabase
+        .from("product_costs")
+        .select("cost_of_goods, shipping_cost")
+        .eq("user_id", profile.id);
+      if (costsError) throw costsError;
+
+      const { data: inventory, error: inventoryError } = await supabase
+        .from("store_diagnostics")
+        .select("summary_json")
+        .eq("user_id", profile.id)
+        .eq("report_type", "inventory")
+        .order("uploaded_at", { ascending: false })
+        .limit(1)
+        .maybeSingle();
+      if (inventoryError) throw inventoryError;
+
+      const yesterdayMetrics = (integrations || []).flatMap((integration) =>
+        [
+          integration.daily_metrics,
+          integration.daily_sales,
+          integration.sales_data,
+          integration.daily_data,
+        ]
+          .flatMap(getDailyMetrics)
+          .filter((metric) => getMetricDate(metric) === yesterday),
+      );
+      const yesterdaySales = yesterdayMetrics.reduce(
+        (total, metric) =>
+          total +
+          amount(
+            metric.grossSales ??
+              metric.gross_sales ??
+              metric.sales ??
+              metric.revenue,
+          ),
+        0,
+      );
+      const hasYesterdayData = yesterdayMetrics.length > 0;
+      const adSpendFromDailyMetrics = yesterdayMetrics.some(
+        (metric) => metric.adSpend !== undefined || metric.ad_spend !== undefined,
+      );
+      const adSpend = adSpendFromDailyMetrics
+        ? yesterdayMetrics.reduce(
+            (total, metric) =>
+              total + amount(metric.adSpend ?? metric.ad_spend),
+            0,
+          )
+        : (skus || []).reduce(
+            (total, sku) => total + amount(sku.ad_spend),
+            0,
+          );
+      const costsFromDailyMetrics = yesterdayMetrics.some(
+        (metric) =>
+          metric.costOfGoods !== undefined ||
+          metric.cost_of_goods !== undefined ||
+          metric.cogs !== undefined ||
+          metric.shippingCost !== undefined ||
+          metric.shipping_cost !== undefined,
+      );
+      const totalCosts = costsFromDailyMetrics
+        ? yesterdayMetrics.reduce(
+            (total, metric) =>
+              total +
+              amount(
+                metric.costOfGoods ?? metric.cost_of_goods ?? metric.cogs,
+              ) +
+              amount(metric.shippingCost ?? metric.shipping_cost),
+            0,
+          )
+        : (costs || []).reduce(
+            (total, cost) =>
+              total +
+              amount(cost.cost_of_goods) +
+              amount(cost.shipping_cost),
+            0,
+          );
+      const netProfit = hasYesterdayData
+        ? yesterdaySales - totalCosts - adSpend
+        : null;
+
+      const topSku = [...(skus || [])].sort(
+        (first, second) => amount(second.sales) - amount(first.sales),
+      )[0];
+      const inventorySummary = isRecord(inventory?.summary_json)
+        ? inventory.summary_json
+        : {};
+      const stockoutRisks = Array.isArray(inventorySummary.stockoutRisks)
+        ? inventorySummary.stockoutRisks.filter(isRecord).slice(0, 3)
+        : [];
+      const lowStockLine =
+        stockoutRisks.length > 0
+          ? stockoutRisks
+              .map((risk) => {
+                const sku = String(risk.sku || "SKU");
+                const available = amount(risk.available);
+                const daysOfCover = amount(risk.daysOfCover);
+                return `• ${sku}: ${available} available, ${daysOfCover} days of cover`;
+              })
+              .join("\n")
+          : "• No low-stock warnings";
+
+      const message = [
+        "🌅 *CoFounder.ai Morning Digest*",
+        `• *Yesterday's Net Profit:* ${
+          netProfit === null
+            ? "Not available (no dated sales data)"
+            : formatRupees(netProfit)
+        }`,
+        `• *Top SKU:* ${
+          topSku
+            ? `${topSku.title || topSku.sku} (${formatRupees(amount(topSku.sales))} sales)`
+            : "No SKU sales data"
+        }`,
+        "*Low Stock Warnings:*",
+        lowStockLine,
+      ].join("\n");
+      const recipient = String(profile.whatsapp_number).replace(/\D/g, "");
+      if (!recipient) {
+        results.push({
+          userId: profile.id,
+          status: "failed",
+          error: "WhatsApp number is invalid.",
+        });
+        continue;
       }
-      const { data: actions } = await actionsQuery
-        .order('created_at', { ascending: false })
-        .limit(10);
 
-      const adSpendSaved = (actions || []).reduce(
-        (sum, row) => sum + Number(row.estimated_savings || 0),
-        0
+      const whatsappResponse = await fetch(
+        `https://graph.facebook.com/v23.0/${whatsappPhoneId}/messages`,
+        {
+          method: "POST",
+          headers: {
+            Authorization: `Bearer ${whatsappToken}`,
+            "Content-Type": "application/json",
+          },
+          body: JSON.stringify({
+            messaging_product: "whatsapp",
+            to: recipient,
+            type: "text",
+            text: { body: message },
+          }),
+        },
       );
 
-      // Check for Buy Box losses on this store's SKUs
-      let buyBoxLine = `• *Today's Focus:* Review low-stock SKUs & upload latest Ads Search Term report`;
-      if (store?.user_id) {
-        const { data: lostBuyBox } = await supabase
-          .from('sku_master')
-          .select('title, asin, price, buy_box_price')
-          .eq('user_id', store.user_id)
-          .eq('is_winning_buy_box', false)
-          .limit(2);
-
-        if (lostBuyBox && lostBuyBox.length > 0) {
-          const topLoss = lostBuyBox[0];
-          buyBoxLine = `• *Buy Box Alert:* ${topLoss.title || topLoss.asin} is at ₹${topLoss.price} vs Buy Box ₹${topLoss.buy_box_price}`;
-        }
-      }
-
-      // 2. Keep your exact Morning Digest message format
-      const digestMessage = [
-        `🌅 *CoFounder.ai Morning Digest (${storeName})*`,
-        `• *Yesterday's Gross Sales:* ₹${grossSales.toLocaleString('en-IN')} (${ordersCount} orders)`,
-        `• *Ad Spend Protected:* ₹${adSpendSaved.toLocaleString('en-IN')} blocked via Negative Keywords`,
-        buyBoxLine,
-        `👉 Open Command Center: https://vercel.app`,
-      ].join('\n');
-
-      const deliveryResults: Record<string, string> = {};
-
-      // 3A. Send to Slack (works automatically with 1-Click OAuth slack_webhook_url or fallback env var)
-      const slackWebhookUrl = store?.slack_webhook_url || process.env.SLACK_WEBHOOK_URL;
-      if (slackWebhookUrl) {
-        const slackRes = await fetch(slackWebhookUrl, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: digestMessage }),
-        });
-        deliveryResults.slack = slackRes.ok ? 'sent' : `failed (${slackRes.status})`;
-      }
-
-      // 3B. Send Zero-Setup 8:00 AM Email via Resend (enabled by default unless user toggles off)
-      let recipientEmail = store?.owner_email;
-      if (!recipientEmail && store?.user_id) {
-        const { data: userData } = await supabase.auth.admin.getUserById(store.user_id);
-        recipientEmail = userData?.user?.email;
-      }
-
-      if (resend && store?.daily_email_enabled !== false && recipientEmail) {
-        const { error: emailErr } = await resend.emails.send({
-          from: 'Cofounder.ai <onboarding@resend.dev>',
-          to: recipientEmail,
-          subject: `🌅 CoFounder.ai Morning Digest (${storeName})`,
-          text: digestMessage.replace(/\*/g, ''),
-        });
-        deliveryResults.email = emailErr ? `failed (${emailErr.message})` : 'sent';
-      }
-
-      // 3C. Keep your existing Twilio WhatsApp delivery intact
-      if (
-        process.env.TWILIO_ACCOUNT_SID &&
-        process.env.TWILIO_AUTH_TOKEN &&
-        process.env.TWILIO_WHATSAPP_FROM &&
-        process.env.FOUNDER_WHATSAPP_TO
-      ) {
-        const twilioUrl = `https://twilio.com{process.env.TWILIO_ACCOUNT_SID}/Messages.json`;
-        const params = new URLSearchParams({
-          From: `whatsapp:${process.env.TWILIO_WHATSAPP_FROM}`,
-          To: `whatsapp:${process.env.FOUNDER_WHATSAPP_TO}`,
-          Body: digestMessage,
-        });
-
-        const waRes = await fetch(twilioUrl, {
-          method: 'POST',
-          headers: {
-            Authorization:
-              'Basic ' +
-              Buffer.from(
-                `${process.env.TWILIO_ACCOUNT_SID}:${process.env.TWILIO_AUTH_TOKEN}`
-              ).toString('base64'),
-            'Content-Type': 'application/x-www-form-urlencoded',
-          },
-          body: params.toString(),
-        });
-        deliveryResults.whatsapp = waRes.ok ? 'sent' : `failed (${waRes.status})`;
-      }
-
-      allResults.push({
-        store: storeName,
-        preview: digestMessage,
-        delivery: deliveryResults,
+      results.push({
+        userId: profile.id,
+        status: whatsappResponse.ok ? "sent" : "failed",
+        ...(!whatsappResponse.ok
+          ? { error: `WhatsApp API returned HTTP ${whatsappResponse.status}.` }
+          : {}),
       });
     }
 
-    return NextResponse.json({
-      success: true,
-      results: allResults,
-    });
+    const failed = results.filter((result) => result.status === "failed").length;
+    return NextResponse.json(
+      {
+        success: failed === 0,
+        sent: results.length - failed,
+        failed,
+        results,
+      },
+      { status: failed > 0 ? 502 : 200 },
+    );
   } catch (error) {
     return NextResponse.json(
       {
         error:
-          error instanceof Error ? error.message : 'Failed to run daily digest',
+          error instanceof Error ? error.message : "Failed to send daily digest.",
       },
-      { status: 500 }
+      { status: 500 },
     );
   }
 }

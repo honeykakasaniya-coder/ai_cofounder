@@ -4,19 +4,16 @@ import {
   ArrowRight,
   BadgeCheck,
   BrainCircuit,
-  Check,
-  Send,
+  Database,
+  LockKeyhole,
   ShieldCheck,
   Sparkles,
+  UserRoundCheck,
+  Send,
 } from "lucide-react";
-import { HomeHeaderActions, PlanActionButton } from "@/components/HomeActions";
-import type { SubscriptionPlan } from "@/lib/subscriptions";
-
-const planIds: Record<string, SubscriptionPlan> = {
-  Starter: "starter",
-  Growth: "growth",
-  Scale: "scale",
-} as const;
+import { HomeHeaderActions } from "@/components/HomeActions";
+import DashboardPreview from "@/components/DashboardPreview";
+import PricingSection from "@/components/PricingSection";
 
 const pillars = [
   {
@@ -42,54 +39,11 @@ const pillars = [
   },
 ];
 
-const plans = [
-  {
-    name: "Starter",
-    badge: "Always Free",
-    price: "₹0",
-    period: "/month",
-    note: "No payment method required",
-    description: "Test your store and explore basic AI insights.",
-    features: [
-      "1 Connected Store (Shopify, WooCommerce, Amazon)",
-      "15 AI Co-Founder messages / month",
-      "Basic store overview",
-    ],
-    cta: "Start Free",
-    highlighted: false,
-  },
-  {
-    name: "Growth",
-    badge: "1st Month ₹0 Free Trial",
-    price: "₹999",
-    period: "/month after trial",
-    note: "₹0 today • Reminder sent before Day 30",
-    description: "Unlimited AI Co-Founder chat, voice, and WhatsApp sync.",
-    features: [
-      "First 30 days completely free (₹0 today)",
-      "Up to 3 Connected Stores",
-      "Unlimited AI Co-Founder Chat & Voice",
-      "WhatsApp Store Alerts & Co-Founder Sync",
-    ],
-    cta: "Start 1-Month Free Trial",
-    highlighted: true,
-  },
-  {
-    name: "Scale",
-    badge: "1st Month ₹0 Free Trial",
-    price: "₹2,499",
-    period: "/month after trial",
-    note: "₹0 today • Reminder sent before Day 30",
-    description: "Full store automation and priority AI strategy.",
-    features: [
-      "First 30 days completely free (₹0 today)",
-      "Unlimited Stores & Team Members",
-      "Automated Marketing & Profit Audits",
-      "Priority WhatsApp AI Co-Founder Hotline",
-    ],
-    cta: "Start 1-Month Free Trial",
-    highlighted: false,
-  },
+const trustItems = [
+  { icon: Database, label: "Read-Only Store Sync" },
+  { icon: LockKeyhole, label: "256-Bit Bank-Grade Encryption" },
+  { icon: ShieldCheck, label: "Official Amazon & Shopify API Compliant" },
+  { icon: UserRoundCheck, label: "Your Data Never Trains Public AI" },
 ];
 
 export default function Home() {
@@ -128,39 +82,67 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="mx-auto flex min-h-[620px] max-w-5xl flex-col items-center justify-center px-6 py-24 text-center sm:min-h-[680px]">
-          <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/60 px-3.5 py-1.5 text-xs font-medium tracking-wide text-zinc-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
-            Your AI co-founder for ecommerce
+        <section className="relative mx-auto flex min-h-[590px] max-w-5xl flex-col items-center justify-center overflow-hidden px-6 py-24 text-center sm:min-h-[620px]">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/[0.08] blur-3xl" />
+          <div className="relative z-10">
+            <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/60 px-3.5 py-1.5 text-xs font-medium tracking-wide text-zinc-300">
+              <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
+              Your AI co-founder for ecommerce
+            </div>
+            <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl md:text-7xl">
+              Know Your True Store Profit.
+              <span className="mt-2 block bg-gradient-to-r from-emerald-300 to-teal-500 bg-clip-text text-transparent">
+                Let AI Grow It.
+              </span>
+            </h1>
+            <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg sm:leading-8">
+              See what you really earn after ads, fees, and refunds. Get clear,
+              practical next steps to grow your store with confidence.
+            </p>
+            <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
+              <Link
+                href="/signup"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-emerald-400 px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300 sm:w-auto"
+              >
+                Connect Your Store
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+              <Link
+                href="/demo"
+                className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-700 bg-zinc-950/40 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white sm:w-auto"
+              >
+                Try 1-Click Live Demo
+                <ArrowDown aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+            <p className="mt-6 text-xs text-zinc-500">
+              Read-only connection. Your store stays in your control.
+            </p>
           </div>
-          <h1 className="max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl md:text-7xl">
-            Run your store with
-            <span className="mt-2 block text-zinc-400">an AI co-founder.</span>
-          </h1>
-          <p className="mt-7 max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg sm:leading-8">
-            Bring sales, marketing, and operations into one command center.
-            Get grounded recommendations, then stay in control of every change.
-          </p>
-          <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
-            <Link
-              href="/onboarding"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 sm:w-auto"
-            >
-              Connect your store
-              <ArrowRight aria-hidden="true" className="h-4 w-4" />
-            </Link>
-            <a
-              href="#how-it-works"
-              className="inline-flex w-full items-center justify-center gap-2 rounded-full border border-zinc-700 bg-zinc-950/40 px-6 py-3 text-sm font-semibold text-zinc-200 transition-colors hover:border-zinc-500 hover:text-white sm:w-auto"
-            >
-              How It Works
-              <ArrowDown aria-hidden="true" className="h-4 w-4" />
-            </a>
-          </div>
-          <p className="mt-6 text-xs text-zinc-500">
-            Start with a demo store or connect your ecommerce platform.
-          </p>
         </section>
+
+        <section
+          aria-label="Security and privacy"
+          className="border-y border-zinc-800/70 bg-zinc-900/30"
+        >
+          <div className="mx-auto grid max-w-6xl grid-cols-2 gap-x-6 gap-y-4 px-6 py-5 sm:grid-cols-4 sm:py-6">
+            {trustItems.map(({ icon: Icon, label }) => (
+              <div
+                key={label}
+                className="flex items-center justify-center gap-2.5 text-center text-xs font-medium leading-5 text-zinc-400 sm:text-sm"
+              >
+                <Icon
+                  aria-hidden="true"
+                  className="h-4 w-4 shrink-0 text-emerald-400/80"
+                  strokeWidth={1.8}
+                />
+                <span>{label}</span>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <DashboardPreview />
 
         <section
           id="how-it-works"
@@ -210,88 +192,7 @@ export default function Home() {
           </div>
         </section>
 
-        <section
-          id="pricing"
-          aria-labelledby="pricing-heading"
-          className="mx-auto max-w-6xl scroll-mt-24 px-6 pb-24 sm:pb-32"
-        >
-          <div className="mb-12 text-center">
-            <div className="mx-auto mb-3 inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-400">
-              <Sparkles className="h-3.5 w-3.5" /> First Month Free on Paid Plans
-            </div>
-            <h2
-              id="pricing-heading"
-              className="text-2xl font-bold tracking-tight text-white sm:text-4xl"
-            >
-              Try Growth or Scale free for 30 days.
-            </h2>
-            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-zinc-400">
-              Enjoy 30 days free with ₹0 due today. You will receive a reminder
-              before Day 30 so you can cancel anytime or continue your
-              subscription.
-            </p>
-          </div>
-
-          <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
-            {plans.map((plan) => (
-              <article
-                key={plan.name}
-                className={`flex flex-col justify-between rounded-2xl border p-6 sm:p-7 ${
-                  plan.highlighted
-                    ? "border-emerald-500/80 bg-zinc-900/80"
-                    : "border-zinc-800 bg-[#111113]"
-                }`}
-              >
-                <div><div className="flex items-center justify-between gap-2">
-                    <h3 className="text-lg font-bold text-white">{plan.name}</h3>
-                    <span
-                      className={`rounded-full px-2.5 py-0.5 text-xs font-medium ${
-                        plan.highlighted
-                          ? "bg-emerald-500/20 text-emerald-400"
-                          : "bg-zinc-800 text-zinc-300"
-                      }`}
-                    >
-                      {plan.badge}
-                    </span>
-                  </div>
-                  <div className="mt-4 flex items-baseline gap-1">
-                    <span className="text-3xl font-bold text-white">
-                      {plan.price}
-                    </span>
-                    <span className="text-xs text-zinc-400">{plan.period}</span>
-                  </div>
-                  <p className="mt-1.5 text-xs font-medium text-emerald-400">
-                    {plan.note}
-                  </p>
-                  <p className="mt-3 text-sm text-zinc-400">
-                    {plan.description}
-                  </p>
-                  <ul className="mt-5 space-y-2.5 text-sm text-zinc-300">
-                    {plan.features.map((feat) => (
-                      <li key={feat} className="flex items-start gap-2">
-                        <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-400" />
-                        <span>{feat}</span>
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-                <PlanActionButton
-                  plan={planIds[plan.name]}
-                  label={plan.cta}
-                  highlighted={plan.highlighted}
-                />
-              </article>
-            ))}
-          </div>
-
-          <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-3 text-center text-xs text-zinc-400">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-emerald-400" />
-            <span>
-              No upfront charge today. You receive an automatic reminder before
-              Day 30 with a 1-click cancel option.
-            </span>
-          </div>
-        </section>
+        <PricingSection />
       </main>
 
       <footer className="border-t border-zinc-900">

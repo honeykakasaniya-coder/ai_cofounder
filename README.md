@@ -18,11 +18,45 @@ NEXT_PUBLIC_SUPABASE_URL=your-supabase-project-url
 NEXT_PUBLIC_SUPABASE_ANON_KEY=your-supabase-anon-key
 OPENAI_API_KEY=your-server-side-openai-api-key
 OPENAI_MODEL=gpt-4o-mini
+NEXT_PUBLIC_BILLING_MODE=trial_bypass
 ```
 
 `OPENAI_MODEL` is optional. The AI chat and store analysis return a clear
 configuration error until `OPENAI_API_KEY` is set. Keep the OpenAI key
 server-only; do not prefix it with `NEXT_PUBLIC_`.
+
+### Subscription billing and WhatsApp digest
+
+Set `NEXT_PUBLIC_BILLING_MODE` to `trial_bypass` to activate Growth/Scale
+30-day trials without payment, or to `live` to enable hosted checkout. Live
+checkout uses Razorpay for INR and Stripe for USD. Configure the corresponding
+server-only credentials and webhook signing secrets before switching to live:
+
+```text
+NEXT_PUBLIC_SITE_URL=https://your-app.example
+SUPABASE_SERVICE_ROLE_KEY=your-server-only-service-role-key
+RAZORPAY_KEY_ID=your-razorpay-key-id
+RAZORPAY_KEY_SECRET=your-server-only-razorpay-secret
+RAZORPAY_WEBHOOK_SECRET=your-razorpay-webhook-signing-secret
+STRIPE_SECRET_KEY=your-server-only-stripe-secret
+STRIPE_WEBHOOK_SECRET=your-stripe-webhook-signing-secret
+```
+
+Configure both payment providers to send subscription events to
+`/api/webhooks/payment`. Keep provider secrets server-only. Razorpay checkout
+creates a monthly subscription with its first billing date 30 days later;
+Stripe Checkout collects a payment method and starts a 30-day trial.
+
+The dashboard digest setup saves the number to `profiles.whatsapp_number`.
+The profile table must also include `plan_tier` and `trial_ends_at` for
+subscription status synchronization. Add missing columns in Supabase if needed:
+
+```sql
+alter table public.profiles
+  add column if not exists plan_tier text,
+  add column if not exists trial_ends_at timestamptz,
+  add column if not exists whatsapp_number text;
+```
 
 ## Supabase stores table
 

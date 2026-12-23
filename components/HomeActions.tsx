@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SubscriptionPlan } from "@/lib/subscriptions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import UpgradeModal, { type BillingCurrency } from "@/components/UpgradeModal";
 
 export function HomeHeaderActions() {
   const router = useRouter();
@@ -82,16 +83,24 @@ export function PlanActionButton({
   plan,
   label,
   highlighted,
+  currency = "INR",
 }: {
   plan: SubscriptionPlan;
   label: string;
   highlighted: boolean;
+  currency?: BillingCurrency;
 }) {
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
 
   async function handleSelectPlan() {
+    if (plan !== "starter") {
+      setIsUpgradeOpen(true);
+      return;
+    }
+
     setIsSubmitting(true);
     setError(null);
 
@@ -104,7 +113,7 @@ export function PlanActionButton({
       if (authError) throw authError;
 
       if (!user) {
-        router.push(`/onboarding?plan=${plan}`);
+        router.push(`/onboarding?plan=${plan}&currency=${currency}`);
         return;
       }
 
@@ -145,24 +154,31 @@ export function PlanActionButton({
   }
 
   return (
-    <div className="mt-7">
-      <button
-        type="button"
-        onClick={() => void handleSelectPlan()}
-        disabled={isSubmitting}
-        className={`inline-flex w-full items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
-          highlighted
-            ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
-            : "border border-zinc-700 bg-zinc-900 text-white hover:border-zinc-500"
-        }`}
-      >
-        {isSubmitting ? "Please wait..." : label}
-      </button>
-      {error && (
-        <p role="alert" className="mt-2 text-sm text-red-300">
-          {error}
-        </p>
-      )}
-    </div>
+    <>
+      <div className="mt-7">
+        <button
+          type="button"
+          onClick={() => void handleSelectPlan()}
+          disabled={isSubmitting}
+          className={`inline-flex w-full items-center justify-center rounded-full px-5 py-2.5 text-sm font-semibold transition-colors disabled:cursor-wait disabled:opacity-60 ${
+            highlighted
+              ? "bg-emerald-500 text-zinc-950 hover:bg-emerald-400"
+              : "border border-zinc-700 bg-zinc-900 text-white hover:border-zinc-500"
+          }`}
+        >
+          {isSubmitting ? "Please wait..." : label}
+        </button>
+        {error && (
+          <p role="alert" className="mt-2 text-sm text-red-300">
+            {error}
+          </p>
+        )}
+      </div>
+      <UpgradeModal
+        plan={isUpgradeOpen ? plan : null}
+        currency={currency}
+        onClose={() => setIsUpgradeOpen(false)}
+      />
+    </>
   );
 }

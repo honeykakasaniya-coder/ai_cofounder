@@ -1,10 +1,6 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
-
-const supabaseAdmin = createClient(
-  process.env.NEXT_PUBLIC_SUPABASE_URL!,
-  process.env.SUPABASE_SERVICE_ROLE_KEY!
-);
+import { mockStoreData } from "@/lib/mockStoreData";
 
 interface GeminiResponse {
   candidates?: Array<{
@@ -120,12 +116,53 @@ async function callGemini(prompt: string, jsonMode: boolean) {
 
 export async function POST(req: Request) {
   try {
+    const requestBody: unknown = await req.json();
+    if (!isRecord(requestBody)) {
+      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
+    }
+    const body = requestBody;
+    const mode = typeof body.mode === "string" ? body.mode : "analyze";
+
+    if (mode === "chat" && body.demo === true) {
+      const messages = Array.isArray(body.messages)
+        ? body.messages
+            .filter(isRecord)
+            .slice(-10)
+            .map((message) => ({
+              role: message.role === "assistant" ? "assistant" : "user",
+              content:
+                typeof message.content === "string"
+                  ? message.content.slice(0, 1000)
+                  : "",
+            }))
+            .filter((message) => message.content.length > 0)
+        : [];
+      if (!messages.length) {
+        return NextResponse.json(
+          { error: "Ask a question about the sample store to get started." },
+          { status: 400 }
+        );
+      }
+
+      const demoPrompt = `You are the AI Co-Founder for a sample ecommerce store. Answer using only the supplied sample store data. Be concise and actionable, cite relevant products and exact numbers, and clearly label all amounts as Indian rupees (INR). For margin recommendations, prioritize the negative-margin product and explain that its listed unit cost already exceeds its selling price. Do not claim these are live or real customer metrics.
+SAMPLE STORE DATA:
+${JSON.stringify(mockStoreData)}
+CONVERSATION:
+${messages.map((message) => `${message.role}: ${message.content}`).join("\n")}`;
+      const reply = await callGemini(demoPrompt, false);
+      return NextResponse.json({ reply });
+    }
+
     const authHeader = req.headers.get("authorization");
     const token = authHeader?.replace("Bearer ", "");
     if (!token) {
       return NextResponse.json({ error: "Please sign in first." }, { status: 401 });
     }
 
+    const supabaseAdmin = createClient(
+      process.env.NEXT_PUBLIC_SUPABASE_URL!,
+      process.env.SUPABASE_SERVICE_ROLE_KEY!
+    );
     const {
       data: { user },
       error: userError,
@@ -134,12 +171,6 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: "Invalid session." }, { status: 401 });
     }
 
-    const requestBody: unknown = await req.json();
-    if (!isRecord(requestBody)) {
-      return NextResponse.json({ error: "Invalid request body." }, { status: 400 });
-    }
-    const body = requestBody;
-    const mode = typeof body.mode === "string" ? body.mode : "analyze";
     const requestedStore = isRecord(body.store) ? body.store : {};
     const requestedStoreId =
       typeof requestedStore.id === "string" ? requestedStore.id : null;

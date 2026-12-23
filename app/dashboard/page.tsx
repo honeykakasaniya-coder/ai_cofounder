@@ -31,10 +31,16 @@ import {
 import AmazonDiagnosticsPanel from "@/components/AmazonDiagnosticsPanel";
 import FloatingCofounderDock from "@/components/FloatingCofounderDock";
 import CogsUploadModal from "@/components/CogsUploadModal";
+import CogsManager, {
+  type CogsFinancials,
+} from "@/components/CogsManager";
 import DigestAlertsCard from "@/components/DigestAlertsCard";
 import CompetitorAlertsCard from "@/components/CompetitorAlertsCard";
 import CreditUpgradeModal from "@/components/CreditUpgradeModal";
 import CreditConfirmationModal from "@/components/CreditConfirmationModal";
+import UpgradeModal from "@/components/UpgradeModal";
+import DigestSetupCard from "@/components/DigestSetupCard";
+import type { SubscriptionPlan } from "@/lib/subscriptions";
 import SalesProfitChart, {
   type DailyMetricPoint,
 } from "@/components/SalesProfitChart";
@@ -126,6 +132,7 @@ export default function DashboardPage() {
   const [stores, setStores] = useState<Store[]>([]);
   const [store, setStore] = useState<Store | null>(null);
   const [subscription, setSubscription] = useState<Subscription | null>(null);
+  const [upgradePlan, setUpgradePlan] = useState<SubscriptionPlan | null>(null);
   const [trialDaysRemaining, setTrialDaysRemaining] = useState<number | null>(
     null,
   );
@@ -133,6 +140,8 @@ export default function DashboardPage() {
   const [loadingStore, setLoadingStore] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [integration, setIntegration] = useState<StoreIntegration | null>(null);
+  const [cogsFinancials, setCogsFinancials] =
+    useState<CogsFinancials | null>(null);
   const [autoSyncing, setAutoSyncing] = useState(false);
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
@@ -540,6 +549,17 @@ export default function DashboardPage() {
         : `${subscription.plan.toUpperCase()} PLAN`;
   const hasAutoSyncToken = Boolean(integration?.refresh_token);
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
+  const grossRevenue = demoMode
+    ? 24860
+    : isLiveAmazon
+      ? Number(integration?.gross_sales || 0)
+      : 0;
+  const trueNetProfit = cogsFinancials
+    ? grossRevenue -
+      cogsFinancials.costOfGoods -
+      cogsFinancials.shippingCost -
+      cogsFinancials.adSpend
+    : null;
 
   const metricCards = [
     {
@@ -581,6 +601,20 @@ export default function DashboardPage() {
         : "—",
       change: "From report",
       icon: ArrowUpRight,
+    },
+    {
+      label: "True Net Profit",
+      value: demoMode
+        ? "₹6,215"
+        : isLiveAmazon
+          ? trueNetProfit === null
+            ? "Loading…"
+            : `₹${trueNetProfit.toLocaleString("en-IN", {
+                maximumFractionDigits: 2,
+              })}`
+          : "—",
+      change: "Gross sales − COGS − shipping − ad spend",
+      icon: TrendingUp,
     },
   ];
 
@@ -631,6 +665,25 @@ export default function DashboardPage() {
         netProfit: Math.round((totalProfit / daysInRange) * weight),
       };
     });
+  }
+
+  if (!demoMode && cogsFinancials) {
+    const chartGrossSales = chartData.reduce(
+      (total, point) => total + point.grossSales,
+      0,
+    );
+    const chartDeductions =
+      cogsFinancials.costOfGoods +
+      cogsFinancials.shippingCost +
+      cogsFinancials.adSpend;
+    chartData = chartData.map((point) => ({
+      ...point,
+      netProfit:
+        chartGrossSales > 0
+          ? point.grossSales -
+            chartDeductions * (point.grossSales / chartGrossSales)
+          : 0,
+    }));
   }
 
   return (
@@ -721,12 +774,19 @@ export default function DashboardPage() {
               <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-indigo-200">
                 {planBadgeText}
               </span>
-              <Link
-                href="/#pricing"
-                className="text-xs font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 hover:text-white"
-              >
-                Upgrade
-              </Link>
+              {subscription?.plan !== "scale" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUpgradePlan(
+                      subscription?.plan === "growth" ? "scale" : "growth",
+                    )
+                  }
+                  className="text-xs font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 hover:text-white"
+                >
+                  Upgrade
+                </button>
+              )}
             </div>
             <div className="flex flex-wrap items-center gap-2">
               {hasAutoSyncToken && (
@@ -747,12 +807,17 @@ export default function DashboardPage() {
                   <span className="text-[11px] text-amber-300">
                     Upgrade plan to connect more stores
                   </span>
-                  <Link
-                    href="/#pricing"
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setUpgradePlan(
+                        subscription.plan === "growth" ? "scale" : "growth",
+                      )
+                    }
                     className="rounded-lg border border-amber-500/30 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 hover:bg-amber-500/10"
                   >
                     Upgrade
-                  </Link>
+                  </button>
                 </div>
               ) : (
                 <Link
@@ -814,18 +879,21 @@ export default function DashboardPage() {
                     Included
                   </span>
                 ) : (
-                  <Link
-                    href="/#pricing"
+                  <button
+                    type="button"
+                    onClick={() => setUpgradePlan("growth")}
                     className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 hover:border-zinc-500"
                   >
                     Upgrade to Growth
-                  </Link>
+                  </button>
                 )}
               </article>
             ))}
           </section>
 
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          {hasGrowthFeatures && <DigestSetupCard />}
+
+          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
             {metricCards.map(({ label, value, change, icon: Icon }) => (
               <article
                 key={label}
@@ -847,6 +915,8 @@ export default function DashboardPage() {
               </article>
             ))}
           </section>
+
+          <CogsManager onFinancialsChange={setCogsFinancials} />
 
           <SalesProfitChart
             data={chartData}
@@ -1028,6 +1098,16 @@ export default function DashboardPage() {
             setDismissedEmptyBalanceKey(creditBalanceKey);
           }
         }}
+        onUpgrade={() =>
+          setUpgradePlan(
+            subscription?.plan === "growth" ? "scale" : "growth",
+          )
+        }
+      />
+      <UpgradeModal
+        plan={upgradePlan}
+        currency="INR"
+        onClose={() => setUpgradePlan(null)}
       />
 
       {creditConfirmation && (

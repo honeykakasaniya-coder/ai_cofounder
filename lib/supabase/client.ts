@@ -9,6 +9,9 @@ type ProfileRow = {
   core_skills: string[] | string | null;
   calendar_link: string | null;
   contact_info: string | null;
+  plan_tier: string | null;
+  trial_ends_at: string | null;
+  whatsapp_number: string | null;
 };
 
 type IntroRequestRow = {

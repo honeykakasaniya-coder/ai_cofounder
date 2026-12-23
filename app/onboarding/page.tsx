@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useCallback, useEffect, useState, type FormEvent } from "react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -56,6 +56,12 @@ export default function OnboardingPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
+  const returnToPaidPlanCheckout = useCallback((plan: "growth" | "scale") => {
+    const params = new URLSearchParams(window.location.search);
+    const currency = params.get("currency") === "USD" ? "USD" : "INR";
+    router.replace(`/?checkout_plan=${plan}&currency=${currency}`);
+  }, [router]);
+
   useEffect(() => {
     let active = true;
 
@@ -75,6 +81,10 @@ export default function OnboardingPage() {
           const addStoreRequested =
             new URLSearchParams(window.location.search).get("addStore") === "1";
           const pendingPlan = readSubscriptionPlanFromUrl();
+          if (pendingPlan === "growth" || pendingPlan === "scale") {
+            returnToPaidPlanCheckout(pendingPlan);
+            return;
+          }
           if (pendingPlan) {
             const { error: subscriptionError } = await supabase
               .from("user_subscriptions")
@@ -175,7 +185,7 @@ export default function OnboardingPage() {
     return () => {
       active = false;
     };
-  }, [router]);
+  }, [returnToPaidPlanCheckout, router]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -202,6 +212,10 @@ export default function OnboardingPage() {
       }
 
       const pendingPlan = readSubscriptionPlanFromUrl();
+      if (pendingPlan === "growth" || pendingPlan === "scale") {
+        returnToPaidPlanCheckout(pendingPlan);
+        return;
+      }
       if (pendingPlan) {
         const { error: subscriptionError } = await supabase
           .from("user_subscriptions")
