@@ -34,10 +34,10 @@ export default function CreditUpgradeModal({
         </h2>
         <p className="mt-2 text-sm leading-6 text-zinc-400">
           {isExhausted
-            ? "Your credit balance is 0. Upgrade your plan or buy +250 Bonus Credits to unlock dashboard actions."
+            ? "Your credit balance is 0. Upgrade your plan to unlock dashboard actions."
             : `You have ${remainingCredits ?? 0} credit${
                 remainingCredits === 1 ? "" : "s"
-              } remaining, but ${actionName ?? "this action"} needs more. Upgrade your plan or buy +250 Bonus Credits to continue.`}
+              } remaining, but ${actionName ?? "this action"} needs more. Upgrade your plan to continue.`}
         </p>
         <div className="mt-6 flex justify-end gap-2">
           <button
@@ -55,7 +55,7 @@ export default function CreditUpgradeModal({
             }}
             className="rounded-lg bg-indigo-600 px-4 py-2 text-sm font-semibold text-white hover:bg-indigo-500"
           >
-            Upgrade Plan / Buy +250 Credits
+            Upgrade Plan
           </button>
         </div>
       </section>

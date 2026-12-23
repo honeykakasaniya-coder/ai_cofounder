@@ -60,9 +60,13 @@ export default function PricingSection() {
     const params = new URLSearchParams(window.location.search);
     const plan = params.get("checkout_plan");
     if (plan === "growth" || plan === "scale") {
-      setSelectedPlan(plan);
-      if (params.get("currency") === "USD") setCurrency("USD");
+      const requestedCurrency = params.get("currency") === "USD" ? "USD" : "INR";
+      const timer = window.setTimeout(() => {
+        setSelectedPlan(plan);
+        setCurrency(requestedCurrency);
+      }, 0);
       window.history.replaceState(null, "", "/#pricing");
+      return () => window.clearTimeout(timer);
     }
   }, []);
 
