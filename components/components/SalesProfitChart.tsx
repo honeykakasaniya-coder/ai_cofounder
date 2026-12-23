@@ -22,6 +22,8 @@ interface SalesProfitChartProps {
   range: '7D' | '30D' | '90D';
   onRangeChange: (range: '7D' | '30D' | '90D') => void;
   showRangeControls?: boolean;
+  currencyCode?: 'USD' | 'INR';
+  currencyMultiplier?: number;
 }
 
 export default function SalesProfitChart({
@@ -29,7 +31,18 @@ export default function SalesProfitChart({
   range,
   onRangeChange,
   showRangeControls = true,
+  currencyCode = 'INR',
+  currencyMultiplier = 1,
 }: SalesProfitChartProps) {
+  const locale = currencyCode === 'INR' ? 'en-IN' : 'en-US';
+  const money = (value: number) =>
+    new Intl.NumberFormat(locale, {
+      style: 'currency',
+      currency: currencyCode,
+      notation: 'compact',
+      maximumFractionDigits: 1,
+    }).format(value * currencyMultiplier);
+
   return (
     <div className="rounded-xl border border-zinc-800/80 bg-zinc-900/60 p-5">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
@@ -72,7 +85,7 @@ export default function SalesProfitChart({
             </defs>
             <CartesianGrid strokeDasharray="3 3" stroke="#27272a" vertical={false} />
             <XAxis dataKey="date" stroke="#71717a" fontSize={11} tickLine={false} />
-            <YAxis stroke="#71717a" fontSize={11} tickLine={false} tickFormatter={(v) => `₹${v}`} />
+            <YAxis stroke="#71717a" fontSize={11} tickLine={false} tickFormatter={(v) => money(Number(v))} />
             <Tooltip
               contentStyle={{
                 backgroundColor: '#18181b',
@@ -80,7 +93,7 @@ export default function SalesProfitChart({
                 borderRadius: '8px',
                 fontSize: '12px',
               }}
-              formatter={(value) => [`₹${Number(value ?? 0).toLocaleString('en-IN')}`, '']}
+              formatter={(value) => [money(Number(value ?? 0)), '']}
             />
             <Area
               type="monotone"
