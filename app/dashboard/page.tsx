@@ -23,6 +23,7 @@ import {
   ShoppingBag,
   Sparkles,
   TrendingUp,
+  X,
 } from "lucide-react";
 import {
   createSupabaseBrowserClient,
@@ -44,6 +45,7 @@ import type { SubscriptionPlan } from "@/lib/subscriptions";
 import SalesProfitChart, {
   type DailyMetricPoint,
 } from "@/components/SalesProfitChart";
+import { mockStoreData } from "@/lib/mockStoreData";
 import {
   consumeCredits,
   type CreditConfirmationDecision,
@@ -140,6 +142,9 @@ export default function DashboardPage() {
   const [loadingStore, setLoadingStore] = useState(true);
   const [storeError, setStoreError] = useState<string | null>(null);
   const [integration, setIntegration] = useState<StoreIntegration | null>(null);
+  const [emptyStoreSampleEligible, setEmptyStoreSampleEligible] = useState(false);
+  const [sampleDataActive, setSampleDataActive] = useState(false);
+  const [sampleBannerDismissed, setSampleBannerDismissed] = useState(false);
   const [cogsFinancials, setCogsFinancials] =
     useState<CogsFinancials | null>(null);
   const [autoSyncing, setAutoSyncing] = useState(false);
@@ -413,8 +418,44 @@ export default function DashboardPage() {
             .maybeSingle();
           if (integrationError) throw integrationError;
 
+          const [
+            { count: skuCount, error: skuCountError },
+            { data: transactionData, error: transactionError },
+          ] = await Promise.all([
+            supabase
+              .from("sku_master")
+              .select("sku", { count: "exact", head: true })
+              .eq("user_id", user.id),
+            supabase
+              .from("store_diagnostics")
+              .select("report_type")
+              .eq("user_id", user.id)
+              .eq("report_type", "transactions")
+              .maybeSingle(),
+          ]);
+          if (skuCountError) throw skuCountError;
+          if (transactionError) throw transactionError;
+
+          const integrationRow = intData as StoreIntegration | null;
+          const hasIntegrationSalesData = Boolean(
+            integrationRow &&
+              (Number(integrationRow.gross_sales ?? 0) > 0 ||
+                Number(integrationRow.orders_count ?? 0) > 0 ||
+                [
+                  integrationRow.daily_metrics,
+                  integrationRow.daily_sales,
+                  integrationRow.sales_data,
+                  integrationRow.daily_data,
+                ].some((data) => Array.isArray(data) && data.length > 0)),
+          );
+          setEmptyStoreSampleEligible(
+            (skuCount ?? 0) === 0 &&
+              !transactionData &&
+              !hasIntegrationSalesData,
+          );
+
           if (intData) {
-            const row = intData as StoreIntegration;
+            const row = integrationRow as StoreIntegration;
             setIntegration(row);
             integrationRef.current = row;
 
@@ -453,6 +494,8 @@ export default function DashboardPage() {
     setStore(nextStore);
     setIntegration(null);
     integrationRef.current = null;
+    setSampleDataActive(false);
+    setEmptyStoreSampleEligible(false);
     setStoreError(null);
     setIsStoreMenuOpen(false);
 
@@ -549,12 +592,27 @@ export default function DashboardPage() {
         : `${subscription.plan.toUpperCase()} PLAN`;
   const hasAutoSyncToken = Boolean(integration?.refresh_token);
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
+  const daysInRange = Number.parseInt(dateRange, 10);
+  const sampleDailyMetrics = mockStoreData.dailyMetrics.slice(-daysInRange);
+  const sampleGrossRevenue = sampleDailyMetrics.reduce(
+    (total, point) => total + point.grossSales,
+    0,
+  );
+  const sampleNetProfit = sampleDailyMetrics.reduce(
+    (total, point) => total + point.netProfit,
+    0,
+  );
+  const usesSampleMetrics = demoMode || sampleDataActive;
   const grossRevenue = demoMode
     ? 24860
-    : isLiveAmazon
+    : sampleDataActive
+      ? sampleGrossRevenue
+      : isLiveAmazon
       ? Number(integration?.gross_sales || 0)
       : 0;
-  const trueNetProfit = cogsFinancials
+  const trueNetProfit = sampleDataActive
+    ? sampleNetProfit
+    : cogsFinancials
     ? grossRevenue -
       cogsFinancials.costOfGoods -
       cogsFinancials.shippingCost -
@@ -564,48 +622,60 @@ export default function DashboardPage() {
   const metricCards = [
     {
       label: "Gross sales",
-      value: demoMode
-        ? demoMetrics.revenue
+      value: usesSampleMetrics
+        ? sampleDataActive
+          ? `₹${sampleGrossRevenue.toLocaleString("en-IN")}`
+          : demoMetrics.revenue
         : isLiveAmazon
         ? `₹${Number(integration?.gross_sales || 0).toLocaleString()}`
         : "—",
-      change: isLiveAmazon ? "Last 7 days" : "Awaiting data",
+      change: usesSampleMetrics
+        ? "Sample data"
+        : isLiveAmazon
+          ? "Last 7 days"
+          : "Awaiting data",
       icon: BarChart3,
     },
     {
       label: "Orders",
-      value: demoMode
+      value: usesSampleMetrics
         ? demoMetrics.orders
         : isLiveAmazon
         ? String(integration?.orders_count ?? 0)
         : "—",
-      change: isLiveAmazon ? "Last 7 days" : "Awaiting data",
+      change: usesSampleMetrics
+        ? "Sample data"
+        : isLiveAmazon
+          ? "Last 7 days"
+          : "Awaiting data",
       icon: ShoppingBag,
     },
     {
       label: "Conversion rate",
-      value: demoMode
+      value: usesSampleMetrics
         ? demoMetrics.conversion
         : isLiveAmazon && integration?.conversion_rate
         ? `${integration.conversion_rate}%`
         : "—",
-      change: "From report",
+      change: usesSampleMetrics ? "Sample data" : "From report",
       icon: TrendingUp,
     },
     {
       label: "Marketing ROAS",
-      value: demoMode
+      value: usesSampleMetrics
         ? demoMetrics.roas
         : isLiveAmazon && integration?.marketing_roas
         ? `${integration.marketing_roas}×`
         : "—",
-      change: "From report",
+      change: usesSampleMetrics ? "Sample data" : "From report",
       icon: ArrowUpRight,
     },
     {
       label: "True Net Profit",
-      value: demoMode
-        ? "₹6,215"
+      value: sampleDataActive
+        ? `₹${sampleNetProfit.toLocaleString("en-IN")}`
+        : demoMode
+          ? "₹6,215"
         : isLiveAmazon
           ? trueNetProfit === null
             ? "Loading…"
@@ -618,7 +688,6 @@ export default function DashboardPage() {
     },
   ];
 
-  const daysInRange = Number.parseInt(dateRange, 10);
   const rawDailyData =
     integration?.daily_metrics ??
     integration?.daily_sales ??
@@ -626,7 +695,13 @@ export default function DashboardPage() {
     integration?.daily_data;
 
   let chartData: DailyMetricPoint[] = [];
-  if (Array.isArray(rawDailyData)) {
+  if (sampleDataActive) {
+    chartData = sampleDailyMetrics.map((point) => ({
+      date: point.date,
+      grossSales: point.grossSales,
+      netProfit: point.netProfit,
+    }));
+  } else if (Array.isArray(rawDailyData)) {
     chartData = rawDailyData
       .flatMap((point: unknown) => {
         if (!isRecord(point)) return [];
@@ -667,7 +742,7 @@ export default function DashboardPage() {
     });
   }
 
-  if (!demoMode && cogsFinancials) {
+  if (!demoMode && !sampleDataActive && cogsFinancials) {
     const chartGrossSales = chartData.reduce(
       (total, point) => total + point.grossSales,
       0,
@@ -841,6 +916,44 @@ export default function DashboardPage() {
           id="overview"
           className="mx-auto max-w-[1440px] space-y-8 px-5 py-8 sm:px-8"
         >
+          {emptyStoreSampleEligible && !sampleBannerDismissed && (
+            <section className="flex flex-col gap-4 rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-start gap-3">
+                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-indigo-300" />
+                <div>
+                  <p className="text-sm font-medium text-white">
+                    New store connected? Explore your Command Center with
+                    sample store data while you prepare your CSVs
+                  </p>
+                  {sampleDataActive && (
+                    <p className="mt-1 text-xs text-indigo-200/80">
+                      Sample data is active and will be replaced when you import
+                      a CSV.
+                    </p>
+                  )}
+                </div>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setSampleDataActive(true)}
+                  disabled={sampleDataActive}
+                  className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-400 px-3.5 text-xs font-semibold text-zinc-950 transition hover:bg-indigo-300 disabled:cursor-default disabled:bg-indigo-400/70"
+                >
+                  {sampleDataActive ? "Sample Data Loaded" : "Load Sample Data"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setSampleBannerDismissed(true)}
+                  aria-label="Dismiss sample data banner"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+            </section>
+          )}
+
           <section>
             <h1 className="text-2xl font-semibold text-white sm:text-3xl">
               Good to see you. Let’s grow {store.name}.
@@ -927,6 +1040,7 @@ export default function DashboardPage() {
           <div id="diagnostics">
             <AmazonDiagnosticsPanel
               storeId={String(integration?.store_id || store.id)}
+              sampleMode={sampleDataActive}
               isAutoSynced={hasAutoSyncToken}
               lastSyncedAt={integration?.last_synced_at || null}
               onAskAi={(promptText) => setDockPrompt(promptText)}
@@ -934,6 +1048,8 @@ export default function DashboardPage() {
                 handleConsumeCredits(2, "Apply Negative Keywords to Amazon")
               }
               onDiagnosticsUpdated={async () => {
+                setSampleDataActive(false);
+                setEmptyStoreSampleEligible(false);
                 if (!store) return;
                 const supabase = createSupabaseBrowserClient();
                 const {

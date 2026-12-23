@@ -10,6 +10,7 @@ import type {
   NegativeKeywordDiagnostic,
   StockoutRisk,
 } from '@/lib/amazonParsers';
+import { mockStoreData } from '@/lib/mockStoreData';
 import ApproveNegativeKeywordsModal, {
   type WastedSearchTerm,
 } from '@/components/ApproveNegativeKeywordsModal';
@@ -36,6 +37,7 @@ interface NegativeKeywordData {
 
 interface AmazonDiagnosticsPanelProps {
   storeId: string;
+  sampleMode?: boolean;
   onDiagnosticsUpdated?: () => void;
   onAskAi?: (prompt: string) => void;
   onApplyNegativeKeywords: () => Promise<boolean>;
@@ -45,8 +47,78 @@ interface AmazonDiagnosticsPanelProps {
 
 type ModuleType = 'transactions' | 'ads' | 'inventory' | 'returns' | null;
 
+const sampleGrossSales = mockStoreData.dailyMetrics.reduce(
+  (total, point) => total + point.grossSales,
+  0,
+);
+const sampleNetProfit = mockStoreData.dailyMetrics.reduce(
+  (total, point) => total + point.netProfit,
+  0,
+);
+
+const sampleDiagnostics: Record<string, DiagnosticSummary> = {
+  transactions: {
+    totalGrossSales: sampleGrossSales,
+    totalNetProfit: sampleNetProfit,
+    bleederCount: 2,
+    bleederSkus: [
+      {
+        sku: 'NS-BLD-04',
+        sales: 18000,
+        fees: 2400,
+        netProfit: -11000,
+        marginPct: -61.1,
+        missingCogs: false,
+      },
+      {
+        sku: 'NS-PET-03',
+        sales: 26000,
+        fees: 3400,
+        netProfit: 3200,
+        marginPct: 12.3,
+        missingCogs: false,
+      },
+    ],
+  },
+  ads: {
+    totalWastedSpend: 18400,
+    wastedTermCount: 3,
+    topNegativeKeywords: [
+      { term: 'free product samples', clicks: 12, spend: 850 },
+      { term: 'product repair service', clicks: 9, spend: 640 },
+      { term: 'used product replacement parts', clicks: 7, spend: 520 },
+    ],
+  },
+  inventory: {
+    stockoutCount: 3,
+    overstockCount: 1,
+    stockoutRisks: [
+      { sku: 'NS-PET-03', available: 17, inbound: 0, daysOfCover: 8, leadTime: 14 },
+      { sku: 'NS-BTL-01', available: 24, inbound: 0, daysOfCover: 9, leadTime: 18 },
+      { sku: 'NS-LMP-02', available: 12, inbound: 0, daysOfCover: 6, leadTime: 12 },
+    ],
+    overstockTraps: [
+      { sku: 'NS-TWL-05', available: 132, daysOfCover: 74 },
+    ],
+  },
+  returns: {
+    totalReturns: 2,
+    highReturnSkus: [
+      { sku: 'NS-PET-03', count: 8, reasons: ['Size'], comments: ['Smaller than expected'] },
+      { sku: 'NS-BLD-04', count: 5, reasons: ['Performance'], comments: ['Did not blend'] },
+    ],
+  },
+  health: {
+    suppressedCount: 1,
+    suppressedListings: [
+      { sku: 'NS-LMP-02', status: 'Suppressed', reason: 'Missing product detail' },
+    ],
+  },
+};
+
 export default function AmazonDiagnosticsPanel({
   storeId,
+  sampleMode = false,
   onDiagnosticsUpdated,
   onAskAi,
   onApplyNegativeKeywords,
@@ -66,6 +138,7 @@ export default function AmazonDiagnosticsPanel({
   } | null>(null);
   const [copiedKeywords, setCopiedKeywords] = useState(false);
   const [savingSku, setSavingSku] = useState<string | null>(null);
+  const activeDiagnostics = sampleMode ? sampleDiagnostics : diagnostics;
 
   const loadData = useCallback(async () => {
     const {
@@ -242,7 +315,7 @@ export default function AmazonDiagnosticsPanel({
   };
 
   const copyNegativeKeywords = () => {
-    const keywords = diagnostics.ads?.topNegativeKeywords
+    const keywords = activeDiagnostics.ads?.topNegativeKeywords
       ?.map((k) => k.term)
       .join('\n');
     if (!keywords) return;
@@ -258,11 +331,11 @@ export default function AmazonDiagnosticsPanel({
     }
   };
 
-  const bleederList = diagnostics.transactions?.bleederSkus || [];
-  const negativeList: NegativeKeywordData[] = diagnostics.ads?.topNegativeKeywords || [];
-  const stockoutList = diagnostics.inventory?.stockoutRisks || [];
-  const returnList = diagnostics.returns?.highReturnSkus || [];
-  const negativeKeywordCandidates: WastedSearchTerm[] = diagnostics.ads
+  const bleederList = activeDiagnostics.transactions?.bleederSkus || [];
+  const negativeList: NegativeKeywordData[] = activeDiagnostics.ads?.topNegativeKeywords || [];
+  const stockoutList = activeDiagnostics.inventory?.stockoutRisks || [];
+  const returnList = activeDiagnostics.returns?.highReturnSkus || [];
+  const negativeKeywordCandidates: WastedSearchTerm[] = activeDiagnostics.ads
     ? negativeList.slice(0, 5).map((keyword) => ({
         searchTerm: keyword.term,
         campaignName: keyword.campaignName || 'Sponsored Products campaign',
@@ -305,7 +378,11 @@ export default function AmazonDiagnosticsPanel({
             <h2 className="text-lg font-semibold tracking-tight text-white">
               6-in-1 Amazon Profit & Risk Diagnostics
             </h2>
-            {isAutoSynced ? (
+            {sampleMode ? (
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-0.5 text-[11px] font-medium text-indigo-200">
+                Sample Data Preview
+              </span>
+            ) : isAutoSynced ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                 <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
                 Auto-Sync Active
@@ -353,16 +430,16 @@ export default function AmazonDiagnosticsPanel({
             </span>
           </div>
 
-          {diagnostics.transactions ? (
+          {activeDiagnostics.transactions ? (
             <div className="mt-4">
               <p className="text-2xl font-bold text-white">
-                ₹{diagnostics.transactions.totalNetProfit?.toLocaleString()}{' '}
+                ₹{activeDiagnostics.transactions.totalNetProfit?.toLocaleString()}{' '}
                 <span className="text-xs font-normal text-zinc-400">
                   net after Amazon fees & COGS
                 </span>
               </p>
               <p className="mt-1 text-xs text-amber-400">
-                {diagnostics.transactions.bleederCount ?? bleederList.length} SKU(s) under 15% net margin
+                {activeDiagnostics.transactions.bleederCount ?? bleederList.length} SKU(s) under 15% net margin
               </p>
             </div>
           ) : (
@@ -393,10 +470,10 @@ export default function AmazonDiagnosticsPanel({
             </span>
           </div>
 
-          {diagnostics.ads ? (
+          {activeDiagnostics.ads ? (
             <div className="mt-4">
               <p className="text-2xl font-bold text-rose-400">
-                ₹{diagnostics.ads.totalWastedSpend?.toLocaleString()}{' '}
+                ₹{activeDiagnostics.ads.totalWastedSpend?.toLocaleString()}{' '}
                 <span className="text-xs font-normal text-zinc-400">
                   wasted on 0-order clicks
                 </span>
@@ -415,19 +492,21 @@ export default function AmazonDiagnosticsPanel({
               <span>View all wasted search terms</span>
               <span className="transition-transform group-hover:translate-x-1">→</span>
             </div>
-            <button
-              type="button"
-              onClick={(event) => {
-                event.stopPropagation();
-                setIsNegKeywordModalOpen(true);
-              }}
-              className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-            >
-              Apply Negative Keywords to Amazon
-              <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
-                2 credits
-              </span>
-            </button>
+            {!sampleMode && (
+              <button
+                type="button"
+                onClick={(event) => {
+                  event.stopPropagation();
+                  setIsNegKeywordModalOpen(true);
+                }}
+                className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+              >
+                Apply Negative Keywords to Amazon
+                <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
+                  2 credits
+                </span>
+              </button>
+            )}
           </div>
         </article>
 
@@ -448,15 +527,15 @@ export default function AmazonDiagnosticsPanel({
             </span>
           </div>
 
-          {diagnostics.inventory ? (
+          {activeDiagnostics.inventory ? (
             <div className="mt-4">
               <div className="flex items-baseline gap-4">
                 <p className="text-2xl font-bold text-rose-400">
-                  {diagnostics.inventory.stockoutCount ?? 0}{' '}
+                  {activeDiagnostics.inventory.stockoutCount ?? 0}{' '}
                   <span className="text-xs font-normal text-zinc-400">stockout risks</span>
                 </p>
                 <p className="text-lg font-semibold text-amber-300">
-                  {diagnostics.inventory.overstockCount ?? 0}{' '}
+                  {activeDiagnostics.inventory.overstockCount ?? 0}{' '}
                   <span className="text-xs font-normal text-zinc-400">overstock</span>
                 </p>
               </div>
@@ -492,7 +571,7 @@ export default function AmazonDiagnosticsPanel({
             </span>
           </div>
 
-          {diagnostics.returns || diagnostics.health ? (
+          {activeDiagnostics.returns || activeDiagnostics.health ? (
             <div className="mt-4">
               <p className="text-2xl font-bold text-white">
                 {returnList.length}{' '}
@@ -501,7 +580,7 @@ export default function AmazonDiagnosticsPanel({
                 </span>
               </p>
               <p className="mt-1 text-xs text-purple-300">
-                {diagnostics.health?.suppressedCount ?? 0} suppressed or inactive listing(s)
+                {activeDiagnostics.health?.suppressedCount ?? 0} suppressed or inactive listing(s)
               </p>
             </div>
           ) : (
@@ -717,16 +796,18 @@ export default function AmazonDiagnosticsPanel({
                     <p className="text-xs text-emerald-200">
                       Review wasted search terms and approve negative keywords for Amazon.
                     </p>
-                    <button
-                      type="button"
-                      onClick={() => setIsNegKeywordModalOpen(true)}
-                      className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
-                    >
-                      Apply Negative Keywords to Amazon
-                      <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
-                        2 credits
-                      </span>
-                    </button>
+                    {!sampleMode && (
+                      <button
+                        type="button"
+                        onClick={() => setIsNegKeywordModalOpen(true)}
+                        className="rounded-lg bg-emerald-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-emerald-500"
+                      >
+                        Apply Negative Keywords to Amazon
+                        <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-emerald-100">
+                          2 credits
+                        </span>
+                      </button>
+                    )}
                   </div>
 
                   {negativeList.length > 0 && (
@@ -896,7 +977,7 @@ export default function AmazonDiagnosticsPanel({
       )}
 
       <ApproveNegativeKeywordsModal
-        isOpen={isNegKeywordModalOpen}
+        isOpen={!sampleMode && isNegKeywordModalOpen}
         onClose={() => setIsNegKeywordModalOpen(false)}
         storeId={storeId}
         candidates={negativeKeywordCandidates}

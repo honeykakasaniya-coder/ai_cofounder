@@ -367,6 +367,18 @@ export default function Home() {
             >
               Free True Profit Margin Calculator
             </Link>
+            <Link href="/privacy" className="hover:text-zinc-300 hover:underline">
+              Privacy Policy
+            </Link>
+            <Link href="/terms" className="hover:text-zinc-300 hover:underline">
+              Terms of Service
+            </Link>
+            <a
+              href="mailto:honey.kakasaniya@gmail.com"
+              className="hover:text-zinc-300 hover:underline"
+            >
+              Contact / Support
+            </a>
             <a
               href="https://wa.me"
               target="_blank"

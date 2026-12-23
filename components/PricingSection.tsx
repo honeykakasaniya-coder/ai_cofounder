@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { Check, ShieldCheck, Sparkles } from "lucide-react";
+import { Check, CircleDollarSign, ShieldCheck, Sparkles } from "lucide-react";
 import { PlanActionButton } from "@/components/HomeActions";
 import UpgradeModal from "@/components/UpgradeModal";
 import {
@@ -46,15 +46,16 @@ const plans = [
     name: "Scale",
     prices: { INR: "₹3,999", USD: "$49" },
     features: [
-      "Unlimited Stores & Team Members",
-      "6-in-1 Amazon Profit & Risk Diagnostics",
-      "1-Click Negative Keyword & Ad Leak Shield",
-      "Automated 8:00 AM Email, Slack & WhatsApp Digest",
+      "Unlimited Stores",
+      "6-in-1 Profit & Risk Diagnostics",
       "Competitor Price & Buy Box Radar",
+      "Automated 8:00 AM Email & Slack/WhatsApp Digest",
+      "Unlimited Team Members",
+      "1-Click Negative Keyword & Ad Leak Shield",
       "1-Click AI Action Execution",
       "Automated Weekly P&L & Tax & GST Reports",
     ],
-    highlighted: false,
+    highlighted: true,
   },
 ];
 
@@ -134,6 +135,16 @@ export default function PricingSection() {
         </p>
       </div>
 
+      <div className="mb-6 flex items-center gap-3 rounded-2xl border border-emerald-500/25 bg-gradient-to-r from-emerald-500/[0.12] via-zinc-900/80 to-zinc-900/60 px-5 py-4 shadow-[0_12px_40px_-28px_rgba(16,185,129,0.5)] sm:px-6">
+        <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-emerald-500/25 bg-emerald-500/10 text-emerald-300">
+          <CircleDollarSign aria-hidden="true" className="h-5 w-5" />
+        </span>
+        <p className="text-sm font-medium leading-6 text-zinc-200 sm:text-base">
+          One prevented stockout or paused bleeder ad pays for an entire year of{" "}
+          <span className="font-semibold text-emerald-300">CoFounder.ai.</span>
+        </p>
+      </div>
+
       <div className="grid grid-cols-1 gap-6 md:grid-cols-3">
         {plans.map((plan) => (
           <article
@@ -155,7 +166,7 @@ export default function PricingSection() {
                   )}
                   {plan.highlighted && (
                     <span className="rounded-full bg-emerald-500/20 px-2.5 py-0.5 text-xs font-medium text-emerald-400">
-                      Most Popular
+                      {plan.name === "Growth" ? "Most Popular" : "Full toolkit"}
                     </span>
                   )}
                 </div>
@@ -169,6 +180,11 @@ export default function PricingSection() {
               {plan.name !== "Starter" && (
                 <p className="mt-1.5 text-xs text-emerald-400">
                   30 days free, then {plan.prices[currency]}/month
+                </p>
+              )}
+              {plan.name === "Scale" && (
+                <p className="mt-1 text-[11px] text-zinc-500">
+                  USD $49/mo · INR ₹3,999/mo
                 </p>
               )}
               <ul className="mt-6 space-y-3 text-sm text-zinc-300">
