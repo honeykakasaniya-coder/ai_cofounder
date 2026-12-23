@@ -6,6 +6,8 @@ import {
   RotateCcw,
   Wallet,
 } from "lucide-react";
+import DemoDashboardFeatures from "@/components/DemoDashboardFeatures";
+import { mockDemoFeatures } from "@/lib/mockStoreData";
 
 const metrics = [
   {
@@ -110,6 +112,9 @@ export default function DashboardPreview() {
             </span>
           </div>
         </div>
+      </div>
+      <div className="mt-6">
+        <DemoDashboardFeatures features={mockDemoFeatures} />
       </div>
     </section>
   );

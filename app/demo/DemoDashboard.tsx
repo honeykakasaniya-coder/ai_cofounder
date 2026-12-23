@@ -16,7 +16,9 @@ import {
 } from "lucide-react";
 import SalesProfitChart from "@/components/SalesProfitChart";
 import type { MockDailyMetric } from "@/lib/mockStoreData";
+import type { MockDemoFeatures } from "@/lib/mockStoreData";
 import type { mockStoreData as MockStoreData } from "@/lib/mockStoreData";
+import DemoDashboardFeatures from "@/components/DemoDashboardFeatures";
 
 type StoreData = typeof MockStoreData;
 type ChatMessage = { role: "user" | "assistant"; content: string };
@@ -37,7 +39,13 @@ function sumMetrics(metrics: MockDailyMetric[], key: keyof MockDailyMetric) {
   return metrics.reduce((total, metric) => total + Number(metric[key]), 0);
 }
 
-export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
+export default function DemoDashboard({
+  storeData,
+  demoFeatures,
+}: {
+  storeData: StoreData;
+  demoFeatures: MockDemoFeatures;
+}) {
   const [messages, setMessages] = useState<ChatMessage[]>([
     {
       role: "assistant",
@@ -232,6 +240,8 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
               onRangeChange={() => undefined}
               showRangeControls={false}
             />
+
+            <DemoDashboardFeatures features={demoFeatures} />
 
             <section className="overflow-hidden rounded-2xl border border-zinc-800 bg-zinc-900/60">
               <div className="flex items-center gap-2 border-b border-zinc-800 px-5 py-4">
