@@ -87,15 +87,15 @@ export default function Home() {
       </header>
 
       <main>
-        <section className="relative mx-auto flex min-h-[590px] max-w-5xl flex-col items-center justify-center overflow-hidden px-6 py-24 text-center sm:min-h-[620px]">
+        <section className="relative mx-auto flex min-h-[590px] max-w-5xl flex-col items-center justify-center overflow-hidden px-6 pt-20 pb-24 text-center sm:min-h-[620px]">
           <div className="pointer-events-none absolute left-1/2 top-1/2 -z-0 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-emerald-500/[0.08] blur-3xl" />
           <div className="relative z-10">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/60 px-3.5 py-1.5 text-xs font-medium tracking-wide text-zinc-300">
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
               Your True Profit
             </div>
-            <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl md:text-7xl">
-              Know Your True Store Profit.
+            <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-black sm:text-6xl md:text-7xl">
+              Get Your Store a Co-Founder.
               <span className="mt-2 block bg-gradient-to-r from-emerald-300 to-teal-500 bg-clip-text text-transparent">
                 Your One-Desk Operator.
               </span>
