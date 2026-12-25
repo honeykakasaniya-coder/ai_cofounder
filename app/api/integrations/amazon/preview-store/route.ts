@@ -401,14 +401,32 @@ export async function POST(request: Request) {
       integration,
     });
   } catch (error) {
+    console.error("Could not save this Amazon storefront.", error);
+    const errorRecord = isRecord(error) ? error : null;
+    const errorMessage =
+      error instanceof Error
+        ? error.message
+        : typeof errorRecord?.message === "string"
+          ? errorRecord.message
+          : "";
+    const errorDetails =
+      typeof errorRecord?.details === "string" ? errorRecord.details : "";
+    const errorHint = typeof errorRecord?.hint === "string" ? errorRecord.hint : "";
+    const status = errorRecord?.status;
+    const statusCode =
+      typeof status === "number" &&
+      Number.isInteger(status) &&
+      status >= 400 &&
+      status <= 599
+        ? status
+        : 500;
+    const message =
+      [errorMessage, errorDetails, errorHint].filter(Boolean).join(" ") ||
+      "Could not save this Amazon storefront.";
+
     return NextResponse.json(
-      {
-        error:
-          error instanceof Error
-            ? error.message
-            : "Could not save this Amazon storefront.",
-      },
-      { status: 500 },
+      { error: message },
+      { status: statusCode },
     );
   }
 }

@@ -698,13 +698,42 @@ export default function DashboardPage() {
   async function handleAuthorizeAmazon() {
     setAuthorizingAmazon(true);
     setAuthorizationError(null);
+    setStoreSyncError(null);
     try {
       if (!store) throw new Error("No store is selected.");
+      const storeUrl = quickStoreUrl.trim();
+      if (!storeUrl) throw new Error("Enter your Amazon store link first.");
+
       const supabase = createSupabaseBrowserClient();
       const {
         data: { session },
+        error: sessionError,
       } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
       if (!session) throw new Error("Your session has expired. Sign in again.");
+
+      const { error: storeUpdateError } = await supabase
+        .from("stores")
+        .update({
+          store_url: storeUrl,
+          platform: "Amazon",
+        })
+        .eq("id", store.id)
+        .eq("user_id", session.user.id);
+      if (storeUpdateError) throw storeUpdateError;
+
+      const amazonStore = {
+        ...store,
+        platform: "Amazon" as const,
+        url: storeUrl,
+      };
+      setStore(amazonStore);
+      setStores((current) =>
+        current.map((item) =>
+          item.id === amazonStore.id ? amazonStore : item,
+        ),
+      );
+      setQuickStoreUrl(storeUrl);
 
       const response = await fetch("/api/integrations/amazon/authorize", {
         method: "POST",
@@ -712,7 +741,7 @@ export default function DashboardPage() {
           "Content-Type": "application/json",
           Authorization: `Bearer ${session.access_token}`,
         },
-        body: JSON.stringify({ storeId: store.id }),
+        body: JSON.stringify({ storeId: amazonStore.id }),
       });
       const result: unknown = await response.json();
       if (
@@ -727,7 +756,7 @@ export default function DashboardPage() {
         );
       }
 
-      window.location.assign(result.authorizationUrl);
+      window.location.href = result.authorizationUrl;
     } catch (error) {
       setAuthorizationError(
         getErrorMessage(error, "Could not start Amazon authorization."),

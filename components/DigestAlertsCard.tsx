@@ -220,7 +220,7 @@ export default function DigestAlertsCard({
     setTesting(true);
     setStatus(null);
     try {
-      const res = await fetch('/api/cron/daily-digest/test', {
+      const res = await fetch('/api/cron/daily-digest', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ webhookUrl: webhookUrl.trim(), storeName }),

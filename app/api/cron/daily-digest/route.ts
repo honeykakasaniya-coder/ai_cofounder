@@ -304,3 +304,73 @@ export async function GET(request: Request) {
     );
   }
 }
+
+export async function POST(request: Request) {
+  let body: unknown;
+  try {
+    body = await request.json();
+  } catch {
+    return NextResponse.json(
+      { error: "Request body must be valid JSON." },
+      { status: 400 },
+    );
+  }
+
+  if (
+    !isRecord(body) ||
+    typeof body.webhookUrl !== "string" ||
+    typeof body.storeName !== "string" ||
+    !body.storeName.trim() ||
+    body.storeName.length > 120
+  ) {
+    return NextResponse.json(
+      { error: "A Slack webhook URL and store name are required." },
+      { status: 400 },
+    );
+  }
+
+  let webhookUrl: URL;
+  try {
+    webhookUrl = new URL(body.webhookUrl);
+  } catch {
+    return NextResponse.json(
+      { error: "A valid Slack webhook URL is required." },
+      { status: 400 },
+    );
+  }
+
+  if (
+    webhookUrl.protocol !== "https:" ||
+    webhookUrl.hostname !== "hooks.slack.com"
+  ) {
+    return NextResponse.json(
+      { error: "Only Slack incoming webhook URLs are supported." },
+      { status: 400 },
+    );
+  }
+
+  try {
+    const response = await fetch(webhookUrl, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        text: `NetBrief test alert for ${body.storeName.trim()}. Your Slack connection is working.`,
+      }),
+      redirect: "error",
+    });
+
+    if (!response.ok) {
+      return NextResponse.json(
+        { error: `Slack returned HTTP ${response.status}.` },
+        { status: 502 },
+      );
+    }
+
+    return NextResponse.json({ success: true });
+  } catch {
+    return NextResponse.json(
+      { error: "Could not reach the Slack webhook." },
+      { status: 502 },
+    );
+  }
+}
