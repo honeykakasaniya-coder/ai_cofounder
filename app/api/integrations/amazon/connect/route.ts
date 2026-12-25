@@ -8,7 +8,10 @@ export async function GET(request: Request) {
 
   const appId = process.env.AMAZON_APP_ID;
   const baseUrl = process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
-  const redirectUri = `${baseUrl}/api/integrations/amazon/callback`;
+  const redirectUri = new URL(
+    '/api/integrations/amazon/callback',
+    baseUrl
+  ).toString();
 
   if (!appId) {
     return NextResponse.json(
@@ -32,6 +35,7 @@ export async function GET(request: Request) {
   authUrl.searchParams.set('state', state);
   authUrl.searchParams.set('redirect_uri', redirectUri);
   authUrl.searchParams.set('version', 'beta'); // Remove if your app is published in production
+  console.info('Amazon SP-API authorization redirect_uri:', redirectUri);
 
   return NextResponse.redirect(authUrl.toString());
 }

@@ -104,17 +104,19 @@ export async function POST(request: Request) {
     }
 
     const baseUrl = process.env.NEXT_PUBLIC_APP_URL || new URL(request.url).origin;
+    const redirectUri = new URL(
+      "/api/integrations/amazon/callback",
+      baseUrl,
+    ).toString();
     const authorizationUrl = new URL(`${host}/apps/authorize/consent`);
     authorizationUrl.searchParams.set("application_id", appId);
     authorizationUrl.searchParams.set(
       "state",
       JSON.stringify({ userId: user.id, storeId, region }),
     );
-    authorizationUrl.searchParams.set(
-      "redirect_uri",
-      `${baseUrl}/api/integrations/amazon/callback`,
-    );
+    authorizationUrl.searchParams.set("redirect_uri", redirectUri);
     authorizationUrl.searchParams.set("version", "beta");
+    console.info("Amazon SP-API authorization redirect_uri:", redirectUri);
 
     return NextResponse.json({ authorizationUrl: authorizationUrl.toString() });
   } catch (error) {

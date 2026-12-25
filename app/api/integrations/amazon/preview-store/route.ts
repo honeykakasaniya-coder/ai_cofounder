@@ -318,16 +318,6 @@ export async function POST(request: Request) {
         .eq("user_id", ownerId);
       if (storeUpdateError) throw storeUpdateError;
 
-      const { data: existingIntegration, error: integrationReadError } =
-        await supabase
-          .from("store_integrations")
-          .select("id")
-          .eq("user_id", ownerId)
-          .eq("store_id", storeId)
-          .eq("platform", "amazon")
-          .maybeSingle();
-      if (integrationReadError) throw integrationReadError;
-
       const integrationValues = {
         user_id: ownerId,
         store_id: storeId,
@@ -338,18 +328,11 @@ export async function POST(request: Request) {
         updated_at: new Date().toISOString(),
       };
       const { data: savedIntegration, error: integrationSaveError } =
-        existingIntegration
-          ? await supabase
-              .from("store_integrations")
-              .update(integrationValues)
-              .eq("id", existingIntegration.id)
-              .select("*")
-              .single()
-          : await supabase
-              .from("store_integrations")
-              .insert(integrationValues)
-              .select("*")
-              .single();
+        await supabase
+          .from("store_integrations")
+          .upsert(integrationValues, { onConflict: "user_id,platform" })
+          .select("*")
+          .single();
       if (integrationSaveError) throw integrationSaveError;
       integration = {
         store_id: storeId,
