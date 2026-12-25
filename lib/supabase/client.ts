@@ -45,6 +45,11 @@ type StoreIntegrationRow = {
   platform: string;
   refresh_token: string | null;
   sync_mode: string | null;
+  store_url?: string | null;
+  store_name?: string | null;
+  is_connected?: boolean | null;
+  last_synced_at?: string | null;
+  updated_at?: string;
 };
 
 type SkuMasterRow = {
@@ -56,7 +61,14 @@ type SkuMasterRow = {
   lead_time_days: number | null;
 };
 
-type Database = {
+type ProductCostRow = {
+  user_id: string;
+  sku: string;
+  cost_of_goods: number | null;
+  shipping_cost: number | null;
+};
+
+export type Database = {
   public: {
     Tables: {
       profiles: {
@@ -92,6 +104,13 @@ type Database = {
         Insert: Pick<SkuMasterRow, "user_id" | "sku"> &
           Partial<Omit<SkuMasterRow, "user_id" | "sku">>;
         Update: Partial<SkuMasterRow>;
+        Relationships: [];
+      };
+      product_costs: {
+        Row: ProductCostRow;
+        Insert: Pick<ProductCostRow, "user_id" | "sku"> &
+          Partial<Omit<ProductCostRow, "user_id" | "sku">>;
+        Update: Partial<ProductCostRow>;
         Relationships: [];
       };
       user_subscriptions: {

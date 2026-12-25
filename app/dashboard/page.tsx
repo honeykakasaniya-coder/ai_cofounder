@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type FormEvent,
 } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -151,6 +152,11 @@ export default function DashboardPage() {
   const [autoSyncing, setAutoSyncing] = useState(false);
   const [authorizingAmazon, setAuthorizingAmazon] = useState(false);
   const [authorizationError, setAuthorizationError] = useState<string | null>(null);
+  const [quickStoreUrl, setQuickStoreUrl] = useState("");
+  const [savingStoreUrl, setSavingStoreUrl] = useState(false);
+  const [storeSyncError, setStoreSyncError] = useState<string | null>(null);
+  const [storeSyncNotice, setStoreSyncNotice] = useState<string | null>(null);
+  const [storeSyncVersion, setStoreSyncVersion] = useState(0);
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
@@ -170,6 +176,7 @@ export default function DashboardPage() {
     useState<CreditConfirmationRequest | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>("7D");
   const analyzingRef = useRef(false);
+  const quickStoreInputRef = useRef<HTMLInputElement>(null);
   const creditConfirmationResolver = useRef<
     ((decision: CreditConfirmationDecision) => void) | null
   >(null);
@@ -411,6 +418,7 @@ export default function DashboardPage() {
           );
           setStores(dashboardStores);
           setStore(connectedStore);
+          setQuickStoreUrl(connectedStore.url ?? "");
 
           const { data: intData, error: integrationError } = await supabase
             .from("store_integrations")
@@ -495,6 +503,9 @@ export default function DashboardPage() {
 
   async function handleSelectStore(nextStore: Store) {
     setStore(nextStore);
+    setQuickStoreUrl(nextStore.url ?? "");
+    setStoreSyncError(null);
+    setStoreSyncNotice(null);
     setIntegration(null);
     integrationRef.current = null;
     setSampleDataActive(false);
@@ -544,6 +555,92 @@ export default function DashboardPage() {
     } finally {
       setApplyingId(null);
     }
+  }
+
+  async function handleQuickStoreSync(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!store || savingStoreUrl) return;
+    setSavingStoreUrl(true);
+    setStoreSyncError(null);
+    setStoreSyncNotice(null);
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { session },
+        error: sessionError,
+      } = await supabase.auth.getSession();
+      if (sessionError) throw sessionError;
+      if (!session) throw new Error("Your session has expired. Sign in again.");
+
+      const response = await fetch("/api/integrations/amazon/preview-store", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({
+          storeUrl: quickStoreUrl.trim(),
+          storeId: store.id,
+        }),
+      });
+      const result: unknown = await response.json();
+      if (
+        !response.ok ||
+        !isRecord(result) ||
+        typeof result.storeName !== "string" ||
+        typeof result.marketplace !== "string" ||
+        !Array.isArray(result.detectedAsins) ||
+        !isRecord(result.integration)
+      ) {
+        throw new Error(
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Could not sync this Amazon storefront.",
+        );
+      }
+
+      const syncedStore = {
+        ...store,
+        name: result.storeName,
+        platform: "Amazon" as const,
+        url: quickStoreUrl.trim(),
+      };
+      const syncedIntegration: StoreIntegration = {
+        ...(integrationRef.current ?? {}),
+        ...result.integration,
+      };
+      setStore(syncedStore);
+      setStores((current) =>
+        current.map((item) =>
+          item.id === syncedStore.id ? syncedStore : item,
+        ),
+      );
+      setIntegration(syncedIntegration);
+      integrationRef.current = syncedIntegration;
+      setQuickStoreUrl(quickStoreUrl.trim());
+      setSampleDataActive(false);
+      setEmptyStoreSampleEligible(false);
+      setStoreSyncNotice(
+        `Storefront linked · ${result.marketplace} · ${result.detectedAsins.length} ASIN${result.detectedAsins.length === 1 ? "" : "s"} added`,
+      );
+      setStoreSyncVersion((version) => version + 1);
+      void analyzeStore(syncedStore);
+    } catch (error) {
+      setStoreSyncError(
+        getErrorMessage(error, "Could not sync this Amazon storefront."),
+      );
+    } finally {
+      setSavingStoreUrl(false);
+    }
+  }
+
+  function focusQuickStoreSync() {
+    quickStoreInputRef.current?.scrollIntoView({
+      behavior: "smooth",
+      block: "center",
+    });
+    quickStoreInputRef.current?.focus({ preventScroll: true });
   }
 
   if (loadingStore) {
@@ -1037,6 +1134,85 @@ export default function DashboardPage() {
           </section>
 
           <section
+            aria-labelledby="quick-store-sync-title"
+            className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-[#151719] to-[#101113] p-5 shadow-lg shadow-black/10 sm:p-6"
+          >
+            <div className="flex flex-wrap items-start justify-between gap-3">
+              <div>
+                <h2
+                  id="quick-store-sync-title"
+                  className="text-base font-semibold text-white sm:text-lg"
+                >
+                  Quick Store Sync — Paste Your Amazon Store Link
+                </h2>
+                <p className="mt-1 text-xs leading-5 text-zinc-400">
+                  Link a public storefront for an instant catalog preview. Authorize Amazon for private sales and fee data.
+                </p>
+              </div>
+              {integration?.sync_mode === "public_preview" && (
+                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
+                  <Check className="h-3.5 w-3.5" />
+                  Storefront linked
+                </span>
+              )}
+            </div>
+
+            <form
+              onSubmit={(event) => void handleQuickStoreSync(event)}
+              className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto_auto]"
+            >
+              <label className="sr-only" htmlFor="quick-amazon-store-url">
+                Amazon storefront or product link
+              </label>
+              <input
+                ref={quickStoreInputRef}
+                id="quick-amazon-store-url"
+                type="url"
+                value={quickStoreUrl}
+                onChange={(event) => setQuickStoreUrl(event.target.value)}
+                placeholder="Paste your Amazon storefront or product link (e.g., https://amazon.in...)"
+                required
+                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-950/80 px-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/15"
+              />
+              <button
+                type="submit"
+                disabled={savingStoreUrl || !quickStoreUrl.trim()}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {savingStoreUrl ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : null}
+                {savingStoreUrl ? "Syncing..." : "Sync Store Link →"}
+              </button>
+              <button
+                type="button"
+                onClick={() => void handleAuthorizeAmazon()}
+                disabled={authorizingAmazon}
+                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 text-xs font-medium text-zinc-200 transition hover:border-emerald-500/40 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                {authorizingAmazon ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="h-4 w-4 text-emerald-300" />
+                )}
+                Authorize Live Sales &amp; Fees (1-Click Amazon Login)
+              </button>
+              {(storeSyncError || storeSyncNotice || authorizationError) && (
+                <p
+                  role={storeSyncError || authorizationError ? "alert" : "status"}
+                  className={`text-xs xl:col-span-3 ${
+                    storeSyncError || authorizationError
+                      ? "text-rose-300"
+                      : "text-emerald-300"
+                  }`}
+                >
+                  {storeSyncError || authorizationError || storeSyncNotice}
+                </p>
+              )}
+            </form>
+          </section>
+
+          <section
             aria-label="WhatsApp plan features"
             className="grid gap-3 md:grid-cols-2"
           >
@@ -1102,7 +1278,10 @@ export default function DashboardPage() {
             ))}
           </section>
 
-          <CogsManager onFinancialsChange={setCogsFinancials} />
+          <CogsManager
+            key={storeSyncVersion}
+            onFinancialsChange={setCogsFinancials}
+          />
 
           <SalesProfitChart
             data={chartData}
@@ -1183,6 +1362,27 @@ export default function DashboardPage() {
               )}
 
               <div className="grid gap-3 md:grid-cols-2">
+                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4">
+                  <div className="flex items-start justify-between gap-2">
+                    <h3 className="text-sm font-medium text-white">
+                      Connect Store Integration
+                    </h3>
+                    <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] text-emerald-300">
+                      Quick setup
+                    </span>
+                  </div>
+                  <p className="mt-2 text-xs leading-5 text-zinc-400">
+                    Paste your public Amazon store link to populate your catalog and Competitor Price Radar.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={focusQuickStoreSync}
+                    className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300"
+                  >
+                    Connect Store Integration
+                    <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                </div>
                 <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
                   <div className="flex items-start justify-between gap-2">
                     <h3 className="text-sm font-medium text-white">
@@ -1258,6 +1458,7 @@ export default function DashboardPage() {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
             <DigestAlertsCard storeId={storeId} storeName={storeName} />
             <CompetitorAlertsCard
+              key={storeSyncVersion}
               storeId={storeId}
               onTrackAsin={() => handleConsumeCredits(3, "Track ASIN")}
             />
