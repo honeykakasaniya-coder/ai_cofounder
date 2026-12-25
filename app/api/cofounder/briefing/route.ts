@@ -41,7 +41,7 @@ export async function POST(req: Request) {
             {
               role: 'system',
               content:
-                'You are an executive AI Co-Founder for an Amazon e-commerce brand. Start with "Good morning!" and deliver a crisp, natural 45-second spoken morning briefing (around 90–110 words) covering store health, cash flow risks, and the #1 priority action for today. Do not use markdown, bullet points, or emojis so text-to-speech reads it smoothly.',
+                'You are the NetBrief operator for an Amazon e-commerce brand. Start with "Good morning!" and deliver a crisp, natural 45-second spoken morning briefing (around 90–110 words) covering store health, cash flow risks, and the #1 priority action for today. Do not use markdown, bullet points, or emojis so text-to-speech reads it smoothly.',
             },
             {
               role: 'user',

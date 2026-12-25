@@ -1,6 +1,6 @@
-# CoFounder.ai
+# NetBrief
 
-An AI co-founder command center for ecommerce store operations.
+An AI-powered command center for ecommerce store operations.
 
 ## Setup
 

@@ -301,7 +301,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
 
       <aside className="fixed inset-y-[46px] left-0 z-20 hidden w-64 flex-col border-r border-zinc-800/80 bg-[#0C0C0E] px-5 py-6 lg:flex">
         <Link href="/" className="text-lg font-bold tracking-tight text-white">
-          CoFounder.ai
+          NetBrief
         </Link>
         <div className="mt-8 flex items-center gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-3">
           <ShoppingBag className="h-4 w-4 shrink-0 text-violet-300" />
@@ -332,7 +332,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
         <header className="sticky top-[46px] z-30 border-b border-zinc-800/80 bg-[#09090B]/95 backdrop-blur-md">
           <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold text-white">AI Co-Founder Command Center</p>
+              <p className="text-sm font-semibold text-white">NetBrief Command Center</p>
               <span className="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-emerald-200">DEMO STORE</span>
             </div>
             <div className="flex items-center gap-2">

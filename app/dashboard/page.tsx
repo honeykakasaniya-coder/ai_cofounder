@@ -765,7 +765,7 @@ export default function DashboardPage() {
     <div className="min-h-screen bg-[#09090B] text-zinc-300">
       <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-zinc-800/80 bg-[#0C0C0E] px-5 py-6 lg:flex">
         <Link href="/" className="text-lg font-bold tracking-tight text-white">
-          CoFounder.ai
+          NetBrief
         </Link>
         <div className="relative mt-8">
           <button
@@ -844,7 +844,7 @@ export default function DashboardPage() {
           <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex flex-wrap items-center gap-2">
               <p className="text-sm font-semibold text-white">
-                AI Co-Founder Command Center
+                NetBrief Command Center
               </p>
               <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-indigo-200">
                 {planBadgeText}
@@ -970,11 +970,11 @@ export default function DashboardPage() {
             {[
               {
                 name: "WhatsApp Store Alerts",
-                detail: "Plan access for store alerts and co-founder sync.",
+                detail: "Plan access for store alerts and daily brief sync.",
               },
               {
                 name: "WhatsApp Chat",
-                detail: "Plan access for chatting with your AI co-founder.",
+                detail: "Plan access for chatting with your NetBrief operator.",
               },
             ].map((feature) => (
               <article
@@ -1241,7 +1241,7 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* Floating Bottom-Right Voice + Text AI Co-Founder Dock */}
+      {/* Floating Bottom-Right Voice + Text NetBrief Dock */}
       <FloatingCofounderDock
         storeContext={store}
         aiMessagesUsed={subscription.ai_messages_used}

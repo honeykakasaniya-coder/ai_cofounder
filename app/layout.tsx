@@ -16,9 +16,9 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "CoFounder.ai | AI Store Operations",
+  title: "NetBrief | AI Store Operations",
   description:
-    "Your AI co-founder for ecommerce sales, marketing, and store operations.",
+    "Your AI-powered brief for ecommerce sales, marketing, and store operations.",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

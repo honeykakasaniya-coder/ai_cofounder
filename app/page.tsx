@@ -37,7 +37,7 @@ const pillars = [
   },
   {
     icon: Send,
-    title: "A Co-Founder Who Listens",
+    title: "A NetBrief Assistant That Listens",
     description:
       "Talk through your priorities by chat or voice and get focused support for the day-to-day work of growing.",
     number: "03",
@@ -62,9 +62,9 @@ export default function Home() {
           <Link
             href="/"
             className="text-lg font-bold tracking-tight text-white"
-            aria-label="CoFounder.ai home"
+            aria-label="NetBrief home"
           >
-            CoFounder<span className="text-zinc-500">.ai</span>
+            NetBrief
           </Link>
           <div className="flex items-center gap-3">
             <a
@@ -92,7 +92,7 @@ export default function Home() {
           <div className="relative z-10">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/60 px-3.5 py-1.5 text-xs font-medium tracking-wide text-zinc-300">
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
-              Your AI co-founder for ecommerce
+              Your AI-powered NetBrief for ecommerce
             </div>
             <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl md:text-7xl">
               Know Your True Store Profit.
@@ -300,7 +300,7 @@ export default function Home() {
                 <MessageCircle aria-hidden="true" className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-white">CoFounder.ai</p>
+                <p className="text-sm font-semibold text-white">NetBrief</p>
                 <p className="mt-0.5 text-xs text-zinc-500">Daily store update</p>
               </div>
               <span className="ml-auto rounded-full border border-emerald-500/20 bg-emerald-500/10 px-2.5 py-1 text-[10px] font-medium text-emerald-300">
@@ -311,7 +311,7 @@ export default function Home() {
               <div className="rounded-2xl rounded-tl-sm border border-zinc-800 bg-zinc-900/80 p-4 sm:p-5">
                 <p className="text-xs font-semibold text-zinc-200">
                   8:00 AM <span className="text-zinc-500">•</span>{" "}
-                  CoFounder.ai Daily Digest
+                  NetBrief Daily Digest
                 </p>
                 <p className="mt-1 text-[11px] text-zinc-500">Yesterday at a glance</p>
                 <div className="mt-4 space-y-3">
@@ -359,7 +359,7 @@ export default function Home() {
 
       <footer className="border-t border-zinc-900">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-7 text-xs text-zinc-500 sm:flex-row sm:items-center sm:justify-between">
-          <span>© 2026 CoFounder.ai. All rights reserved.</span>
+          <span>© 2026 NetBrief. All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link
               href="/calculator"

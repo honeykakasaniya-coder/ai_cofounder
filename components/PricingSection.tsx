@@ -24,7 +24,7 @@ const plans = [
     features: [
       "1 Connected Store",
       "Basic Daily Sales Overview",
-      "15 AI Co-Founder messages/month",
+      "15 NetBrief assistant messages/month",
     ],
     highlighted: false,
   },
@@ -141,7 +141,7 @@ export default function PricingSection() {
         </span>
         <p className="text-sm font-medium leading-6 text-zinc-200 sm:text-base">
           One prevented stockout or paused bleeder ad pays for an entire year of{" "}
-          <span className="font-semibold text-emerald-300">CoFounder.ai.</span>
+          <span className="font-semibold text-emerald-300">NetBrief.</span>
         </p>
       </div>
 

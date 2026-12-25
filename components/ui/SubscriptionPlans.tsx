@@ -13,7 +13,7 @@ const PLANS = [
     description: "For testing your store & basic AI insights",
     features: [
       "1 Connected Store (Shopify, WooCommerce, Amazon)",
-      "15 AI Co-Founder messages / month",
+      "15 NetBrief assistant messages / month",
       "Basic store overview",
     ],
     cta: "Current Plan",
@@ -26,12 +26,12 @@ const PLANS = [
     price: "₹999",
     period: "/month after trial",
     billingNote: "₹0 for 30 days • Reminder sent before billing starts",
-    description: "Unlimited AI Co-Founder & voice assistant",
+    description: "Unlimited NetBrief assistant & voice support",
     features: [
       "First 30 days completely free (₹0 today)",
       "Up to 3 Connected Stores",
-      "Unlimited AI Co-Founder Chat & Voice",
-      "WhatsApp Store Alerts & Co-Founder Sync",
+      "Unlimited NetBrief Assistant Chat & Voice",
+      "WhatsApp Store Alerts & Daily Brief Sync",
     ],
     cta: "Activate 1-Month Free Trial",
     isPaid: true,
@@ -48,7 +48,7 @@ const PLANS = [
       "First 30 days completely free (₹0 today)",
       "Unlimited Stores & Team Members",
       "Automated Marketing & Profit Audits",
-      "Priority WhatsApp AI Co-Founder Hotline",
+      "Priority WhatsApp NetBrief Assistant Hotline",
     ],
     cta: "Activate 1-Month Free Trial",
     isPaid: true,
@@ -74,7 +74,7 @@ export default function SubscriptionPlans({
     setActivatedPlan(plan.name);
     onSelectPlan?.(plan.name);
     const whatsappMsg = encodeURIComponent(
-      `Hi CoFounder.ai! I just activated my 30-day free trial for the ${plan.name} plan (${plan.price}/mo after 30 days).`
+      `Hi NetBrief! I just activated my 30-day free trial for the ${plan.name} plan (${plan.price}/mo after 30 days).`
     );
     window.open(
       `https://wa.me/?text=${whatsappMsg}`,

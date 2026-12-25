@@ -370,7 +370,7 @@ export default function OnboardingPage() {
           className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6"
         >
           <Link href="/" className="text-lg font-bold tracking-tight text-white">
-            CoFounder<span className="text-zinc-500">.ai</span>
+            NetBrief
           </Link>
           <Link
             href="/"
@@ -399,7 +399,7 @@ export default function OnboardingPage() {
             {isAddingStore
               ? `You have ${storeCount} of ${maxStores} store connections in use.`
               : user
-              ? "Give your AI co-founder a home base. Your credentials are saved to your private Supabase store record."
+              ? "Give your NetBrief operator a home base. Your credentials are saved to your private Supabase store record."
               : "Create an account or sign in, then connect a store to bring sales, marketing, and operations into one command center."}
           </p>
 
@@ -495,7 +495,7 @@ export default function OnboardingPage() {
               </form>
 
               <p className="mt-6 text-center text-sm text-zinc-500">
-                {isSignUp ? "Already have an account?" : "New to CoFounder.ai?"}{" "}
+                {isSignUp ? "Already have an account?" : "New to NetBrief?"}{" "}
                 <button
                   type="button"
                   onClick={() => {

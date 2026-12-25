@@ -56,7 +56,7 @@ export default function ProfitMarginCalculatorPage() {
           href="/"
           className="text-sm font-medium text-zinc-400 transition-colors hover:text-white"
         >
-          ← CoFounder.ai
+          ← NetBrief
         </Link>
 
         <header className="mt-10">

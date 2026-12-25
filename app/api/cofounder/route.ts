@@ -144,7 +144,7 @@ export async function POST(req: Request) {
         );
       }
 
-      const demoPrompt = `You are the AI Co-Founder for a sample ecommerce store. Answer using only the supplied sample store data. Be concise and actionable, cite relevant products and exact numbers, and clearly label all amounts as Indian rupees (INR). For margin recommendations, prioritize the negative-margin product and explain that its listed unit cost already exceeds its selling price. Do not claim these are live or real customer metrics.
+      const demoPrompt = `You are the NetBrief operator for a sample ecommerce store. Answer using only the supplied sample store data. Be concise and actionable, cite relevant products and exact numbers, and clearly label all amounts as Indian rupees (INR). For margin recommendations, prioritize the negative-margin product and explain that its listed unit cost already exceeds its selling price. Do not claim these are live or real customer metrics.
 SAMPLE STORE DATA:
 ${JSON.stringify(mockStoreData)}
 CONVERSATION:
@@ -249,7 +249,7 @@ SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet
       });
     }
 
-    // Handle AI Co-Founder Chat
+    // Handle NetBrief assistant chat
     if (mode === "chat") {
       const history = Array.isArray(body.messages)
         ? body.messages
@@ -262,13 +262,13 @@ SKU COGS & LEAD TIMES: ${skus?.length ? JSON.stringify(skus) : "None entered yet
             )
             .join("\n")
         : "";
-      const chatPrompt = `You are an elite Amazon FBA AI Co-Founder. Use the seller's real store diagnostics below to answer concisely with specific SKUs, numbers, and actionable steps.\n${contextBlock}\nCONVERSATION:\n${history}`;
+      const chatPrompt = `You are the NetBrief operator for an Amazon FBA business. Use the seller's real store diagnostics below to answer concisely with specific SKUs, numbers, and actionable steps.\n${contextBlock}\nCONVERSATION:\n${history}`;
       const reply = await callGemini(chatPrompt, false);
       return NextResponse.json({ reply });
     }
 
     // Default: mode === "analyze" (Actionable Suggestions cards)
-    const analyzePrompt = `You are an expert e-commerce AI Co-Founder. Based on this store and diagnostic data:\n${contextBlock}\nReturn ONLY a JSON object with a "suggestions" array of 3 actionable steps. Each object MUST have: "id" (string), "title" (string), "detail" (1-2 sentences citing real SKUs/numbers), and "impact" ("High" | "Medium").`;
+    const analyzePrompt = `You are the NetBrief operator for an e-commerce business. Based on this store and diagnostic data:\n${contextBlock}\nReturn ONLY a JSON object with a "suggestions" array of 3 actionable steps. Each object MUST have: "id" (string), "title" (string), "detail" (1-2 sentences citing real SKUs/numbers), and "impact" ("High" | "Medium").`;
     const result = await callGemini(analyzePrompt, true);
     const rawList = Array.isArray(result)
       ? result

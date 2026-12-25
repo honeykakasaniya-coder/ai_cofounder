@@ -84,7 +84,7 @@ export default function FloatingCofounderDock({
     {
       role: 'assistant',
       content:
-        "Hey! I'm your AI Co-Founder. Click any diagnostic card to inspect leaks or ask me about margins, ad spend, stockouts, or returns.",
+        "Hey! I'm your NetBrief assistant. Click any diagnostic card to inspect leaks or ask me about margins, ad spend, stockouts, or returns.",
     },
   ]);
 
@@ -123,7 +123,7 @@ export default function FloatingCofounderDock({
     setLoading(true);
 
     try {
-      if (!(await onConsumeCredits(creditCost, 'AI Co-Founder chat'))) {
+      if (!(await onConsumeCredits(creditCost, 'NetBrief assistant chat'))) {
         return;
       }
 
@@ -161,7 +161,7 @@ export default function FloatingCofounderDock({
         data.reply ||
         data.message ||
         data.error ||
-        'Could not reach AI Co-Founder right now.';
+        'Could not reach NetBrief right now.';
 
       setMessages((prev) => [...prev, { role: 'assistant', content: replyText }]);
       speakReply(replyText);
@@ -353,7 +353,7 @@ export default function FloatingCofounderDock({
               <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-indigo-400 opacity-75" />
               <span className="relative inline-flex h-2.5 w-2.5 rounded-full bg-indigo-500" />
             </span>
-            <span className="text-xs font-semibold text-white">AI Co-Founder</span>
+            <span className="text-xs font-semibold text-white">NetBrief</span>
           </button>
 
           <button
@@ -362,7 +362,7 @@ export default function FloatingCofounderDock({
               setVoiceMode(true);
               toggleListening();
             }}
-            title="Speak to AI Co-Founder (2 credits)"
+            title="Speak to NetBrief (2 credits)"
             className={`flex h-8 w-8 items-center justify-center rounded-full text-xs transition ${
               isListening
                 ? 'bg-rose-600 text-white animate-pulse'
@@ -381,7 +381,7 @@ export default function FloatingCofounderDock({
           <div className="flex items-center justify-between border-b border-zinc-800 px-4 py-3">
             <div className="flex items-center gap-2">
               <span className="h-2 w-2 rounded-full bg-emerald-400" />
-              <span className="text-xs font-semibold text-white">AI Co-Founder</span>
+              <span className="text-xs font-semibold text-white">NetBrief</span>
               <span className="text-[10px] text-zinc-500">
                 {aiMessagesLimit < 0
                   ? 'Unlimited'

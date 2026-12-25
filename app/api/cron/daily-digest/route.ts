@@ -234,7 +234,7 @@ export async function GET(request: Request) {
           : "• No low-stock warnings";
 
       const message = [
-        "🌅 *CoFounder.ai Morning Digest*",
+        "🌅 *NetBrief Morning Digest*",
         `• *Yesterday's Net Profit:* ${
           netProfit === null
             ? "Not available (no dated sales data)"

@@ -45,7 +45,7 @@ const metrics = [
 export default function DashboardPreview() {
   return (
     <section
-      aria-label="CoFounder.ai dashboard preview"
+      aria-label="NetBrief dashboard preview"
       className="mx-auto max-w-5xl px-6 pb-24 sm:pb-28"
     >
       <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-[#101012] shadow-[0_32px_100px_-40px_rgba(16,185,129,0.28)]">
