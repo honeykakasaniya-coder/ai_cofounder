@@ -92,12 +92,12 @@ export default function Home() {
           <div className="relative z-10">
             <div className="mb-8 inline-flex items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/60 px-3.5 py-1.5 text-xs font-medium tracking-wide text-zinc-300">
               <Sparkles aria-hidden="true" className="h-3.5 w-3.5 text-emerald-400" />
-              Your AI-powered NetBrief for ecommerce
+              Your True Profit
             </div>
             <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-white sm:text-6xl md:text-7xl">
               Know Your True Store Profit.
               <span className="mt-2 block bg-gradient-to-r from-emerald-300 to-teal-500 bg-clip-text text-transparent">
-                Let AI Grow It.
+                Your One-Desk Operator.
               </span>
             </h1>
             <p className="mx-auto mt-7 max-w-2xl text-base leading-7 text-zinc-400 sm:text-lg sm:leading-8">
