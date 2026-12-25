@@ -72,6 +72,7 @@ type Subscription = {
 type StoreIntegration = Record<string, unknown> & {
   store_id?: string | null;
   refresh_token?: string | null;
+  sync_mode?: string | null;
   last_synced_at?: string | null;
   is_connected?: boolean | null;
   gross_sales?: number | string | null;
@@ -148,6 +149,8 @@ export default function DashboardPage() {
   const [cogsFinancials, setCogsFinancials] =
     useState<CogsFinancials | null>(null);
   const [autoSyncing, setAutoSyncing] = useState(false);
+  const [authorizingAmazon, setAuthorizingAmazon] = useState(false);
+  const [authorizationError, setAuthorizationError] = useState<string | null>(null);
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
@@ -594,6 +597,48 @@ export default function DashboardPage() {
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
   const daysInRange = Number.parseInt(dateRange, 10);
   const sampleDailyMetrics = mockStoreData.dailyMetrics.slice(-daysInRange);
+
+  async function handleAuthorizeAmazon() {
+    setAuthorizingAmazon(true);
+    setAuthorizationError(null);
+    try {
+      if (!store) throw new Error("No store is selected.");
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your session has expired. Sign in again.");
+
+      const response = await fetch("/api/integrations/amazon/authorize", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${session.access_token}`,
+        },
+        body: JSON.stringify({ storeId: store.id }),
+      });
+      const result: unknown = await response.json();
+      if (
+        !response.ok ||
+        !isRecord(result) ||
+        typeof result.authorizationUrl !== "string"
+      ) {
+        throw new Error(
+          isRecord(result) && typeof result.error === "string"
+            ? result.error
+            : "Could not start Amazon authorization.",
+        );
+      }
+
+      window.location.assign(result.authorizationUrl);
+    } catch (error) {
+      setAuthorizationError(
+        getErrorMessage(error, "Could not start Amazon authorization."),
+      );
+      setAuthorizingAmazon(false);
+    }
+  }
+
   const sampleGrossRevenue = sampleDailyMetrics.reduce(
     (total, point) => total + point.grossSales,
     0,
@@ -916,6 +961,34 @@ export default function DashboardPage() {
           id="overview"
           className="mx-auto max-w-[1440px] space-y-8 px-5 py-8 sm:px-8"
         >
+          {integration?.sync_mode === "public_preview" && (
+            <section className="flex flex-col gap-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5 sm:flex-row sm:items-center sm:justify-between">
+              <p className="max-w-3xl text-sm leading-6 text-zinc-200">
+                Storefront connected! Click here to authorize read-only Seller
+                Central access (10 sec) to unlock live Orders, FBA Fees &amp; True
+                Net Profit automatically.
+              </p>
+              <button
+                type="button"
+                onClick={() => void handleAuthorizeAmazon()}
+                disabled={authorizingAmazon}
+                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-300 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-70"
+              >
+                {authorizingAmazon ? (
+                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                ) : (
+                  <ArrowRight className="h-4 w-4" />
+                )}
+                {authorizingAmazon ? "Opening Amazon..." : "Authorize Amazon"}
+              </button>
+              {authorizationError && (
+                <p role="alert" className="w-full text-xs text-red-300">
+                  {authorizationError}
+                </p>
+              )}
+            </section>
+          )}
+
           {emptyStoreSampleEligible && !sampleBannerDismissed && (
             <section className="flex flex-col gap-4 rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-start gap-3">

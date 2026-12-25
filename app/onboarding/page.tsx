@@ -24,6 +24,13 @@ type StoreForm = {
   apiToken: string;
 };
 
+type AmazonStorePreview = {
+  storeName: string;
+  marketplace: string;
+  region: string;
+  detectedAsins: string[];
+};
+
 const emptyStore: StoreForm = {
   storeName: "",
   platform: "Demo Store",
@@ -50,6 +57,8 @@ export default function OnboardingPage() {
   const [isSignUp, setIsSignUp] = useState(true);
   const [isAuthenticating, setIsAuthenticating] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
+  const [storeLink, setStoreLink] = useState("");
+  const [storePreview, setStorePreview] = useState<AmazonStorePreview | null>(null);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [authError, setAuthError] = useState<string | null>(null);
@@ -362,6 +371,203 @@ export default function OnboardingPage() {
     }
   }
 
+  async function handleAmazonStoreConnect(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (!user) return;
+
+    setIsSaving(true);
+    setFormError(null);
+    setStorePreview(null);
+
+    try {
+      const supabase = createSupabaseBrowserClient();
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("Your session has expired. Sign in again.");
+
+      const previewResponse = await fetch(
+        "/api/integrations/amazon/preview-store",
+        {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ storeUrl: storeLink.trim() }),
+        },
+      );
+      const previewResult: unknown = await previewResponse.json();
+      if (
+        !previewResponse.ok ||
+        typeof previewResult !== "object" ||
+        previewResult === null ||
+        !("storeName" in previewResult) ||
+        typeof previewResult.storeName !== "string" ||
+        !("marketplace" in previewResult) ||
+        typeof previewResult.marketplace !== "string" ||
+        !("region" in previewResult) ||
+        typeof previewResult.region !== "string" ||
+        !("detectedAsins" in previewResult) ||
+        !Array.isArray(previewResult.detectedAsins) ||
+        !previewResult.detectedAsins.every((asin) => typeof asin === "string")
+      ) {
+        const message =
+          typeof previewResult === "object" &&
+          previewResult !== null &&
+          "error" in previewResult &&
+          typeof previewResult.error === "string"
+            ? previewResult.error
+            : "We couldn't read this Amazon link.";
+        throw new Error(message);
+      }
+
+      const preview: AmazonStorePreview = {
+        storeName: previewResult.storeName,
+        marketplace: previewResult.marketplace,
+        region: previewResult.region,
+        detectedAsins: previewResult.detectedAsins,
+      };
+      setStorePreview(preview);
+
+      const storeValues = {
+        store_name: preview.storeName,
+        platform: "Amazon" as const,
+        store_url: storeLink.trim(),
+      };
+      let storeId: string;
+      if (hasExistingStore && !isAddingStore) {
+        if (!existingStoreId) {
+          throw new Error("The selected store could not be identified.");
+        }
+        const { data, error } = await supabase
+          .from("stores")
+          .update(storeValues)
+          .eq("id", existingStoreId)
+          .eq("user_id", session.user.id)
+          .select("id")
+          .single();
+        if (error) throw error;
+        storeId = data.id;
+      } else {
+        const { data: subscription, error: subscriptionError } = await supabase
+          .from("user_subscriptions")
+          .select("plan, max_stores")
+          .eq("user_id", session.user.id)
+          .maybeSingle();
+        if (subscriptionError) throw subscriptionError;
+
+        const { count, error: countError } = await supabase
+          .from("stores")
+          .select("id", { count: "exact", head: true })
+          .eq("user_id", session.user.id);
+        if (countError) throw countError;
+
+        const storeLimit =
+          subscription?.max_stores ??
+          (subscription?.plan === "scale"
+            ? 999
+            : subscription?.plan === "growth"
+              ? 3
+              : 1);
+        if ((count ?? 0) >= storeLimit) {
+          throw new Error(
+            "You've reached your store limit. Upgrade your plan to connect more stores.",
+          );
+        }
+
+        const { data, error } = await supabase
+          .from("stores")
+          .insert({
+            user_id: session.user.id,
+            ...storeValues,
+            api_token: null,
+          })
+          .select("id")
+          .single();
+        if (error) throw error;
+        storeId = data.id;
+        setExistingStoreId(storeId);
+        setHasExistingStore(true);
+        setIsAddingStore(false);
+      }
+
+      const { data: integration, error: integrationReadError } = await supabase
+        .from("store_integrations")
+        .select("id, refresh_token")
+        .eq("user_id", session.user.id)
+        .eq("store_id", storeId)
+        .eq("platform", "amazon")
+        .maybeSingle();
+      if (integrationReadError) throw integrationReadError;
+
+      if (integration) {
+        if (!integration.refresh_token) {
+          const { error } = await supabase
+            .from("store_integrations")
+            .update({ sync_mode: "public_preview" })
+            .eq("id", integration.id)
+            .eq("user_id", session.user.id);
+          if (error) throw error;
+        }
+      } else {
+        const { error } = await supabase.from("store_integrations").insert({
+          user_id: session.user.id,
+          store_id: storeId,
+          platform: "amazon",
+          sync_mode: "public_preview",
+        });
+        if (error) throw error;
+      }
+
+      if (preview.detectedAsins.length > 0) {
+        const { data: existingSkus, error: skuReadError } = await supabase
+          .from("sku_master")
+          .select("asin, sku")
+          .eq("user_id", session.user.id)
+          .eq("store_id", storeId);
+        if (skuReadError) throw skuReadError;
+
+        const knownAsins = new Set(
+          (existingSkus ?? []).flatMap((row) =>
+            [row.asin, row.sku]
+              .filter((value): value is string => typeof value === "string")
+              .map((value) => value.toUpperCase()),
+          ),
+        );
+        const newAsins = preview.detectedAsins.filter(
+          (asin) => !knownAsins.has(asin.toUpperCase()),
+        );
+        if (newAsins.length > 0) {
+          const { error } = await supabase.from("sku_master").insert(
+            newAsins.map((asin) => ({
+              user_id: session.user.id,
+              store_id: storeId,
+              asin,
+              sku: asin,
+              cogs: 0,
+              lead_time_days: 14,
+            })),
+          );
+          if (error) throw error;
+        }
+      }
+
+      setStore({
+        storeName: preview.storeName,
+        platform: "Amazon",
+        storeUrl: storeLink.trim(),
+        apiToken: "",
+      });
+      router.push("/dashboard");
+    } catch (error) {
+      setFormError(
+        error instanceof Error
+          ? error.message
+          : "We couldn't connect this Amazon store. Please try again.",
+      );
+    } finally {
+      setIsSaving(false);
+    }
+  }
+
   return (
     <div className="min-h-screen bg-[#09090B] text-zinc-400">
       <header className="border-b border-zinc-800/80 bg-[#09090B]/90">
@@ -510,7 +716,77 @@ export default function OnboardingPage() {
               </p>
             </section>
           ) : (
-            <section className="mt-9 rounded-2xl border border-zinc-800 bg-[#111113] p-6 sm:p-8">
+            <>
+            <section className="mt-9 rounded-2xl border border-indigo-500/30 bg-[#111113] p-6 shadow-[0_0_40px_rgba(99,102,241,0.08)] sm:p-8">
+              <form
+                className="space-y-5"
+                onSubmit={(event) => void handleAmazonStoreConnect(event)}
+              >
+                <div>
+                  <label htmlFor="amazon-store-link" className={labelClassName}>
+                    Paste your Amazon Storefront or Product link
+                  </label>
+                  <input
+                    id="amazon-store-link"
+                    type="url"
+                    value={storeLink}
+                    onChange={(event) => setStoreLink(event.target.value)}
+                    required
+                    maxLength={2048}
+                    className={`${inputClassName} h-14 text-base`}
+                    placeholder="https://amazon.in"
+                  />
+                </div>
+
+                {storePreview && (
+                  <p
+                    role="status"
+                    className="flex flex-wrap items-center gap-2 text-sm text-zinc-300"
+                  >
+                    <span className="font-medium text-white">
+                      {storePreview.storeName}
+                    </span>
+                    <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-xs font-medium text-indigo-200">
+                      {storePreview.marketplace} · {storePreview.region}
+                    </span>
+                  </p>
+                )}
+
+                {formError && (
+                  <p
+                    role="alert"
+                    className="rounded-xl border border-red-900/70 bg-red-950/30 px-4 py-3 text-sm leading-6 text-red-300"
+                  >
+                    {formError}
+                  </p>
+                )}
+
+                <button
+                  type="submit"
+                  disabled={isSaving}
+                  className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:cursor-not-allowed disabled:bg-zinc-700 disabled:text-zinc-400"
+                >
+                  {isSaving ? (
+                    <LoaderCircle
+                      aria-hidden="true"
+                      className="h-4 w-4 animate-spin"
+                    />
+                  ) : (
+                    <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                  )}
+                  Sync Store Instantly →
+                </button>
+                <p className="text-center text-xs text-zinc-500">
+                  Public product details now. Authorize read-only Seller Central access anytime.
+                </p>
+              </form>
+            </section>
+
+            <details className="mt-4 rounded-2xl border border-zinc-800 bg-[#111113]">
+              <summary className="cursor-pointer px-6 py-4 text-sm font-medium text-zinc-300 hover:text-white">
+                Connect another platform or enter store details manually
+              </summary>
+            <section className="border-t border-zinc-800 p-6 sm:p-8">
               <form
                 className="space-y-5"
                 onSubmit={(event) => void handleStoreSave(event)}
@@ -648,6 +924,8 @@ export default function OnboardingPage() {
                 </button>
               </form>
             </section>
+            </details>
+            </>
           )}
 
           <p className="mt-6 text-center text-xs leading-5 text-zinc-600">

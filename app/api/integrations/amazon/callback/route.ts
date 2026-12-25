@@ -55,6 +55,8 @@ export async function GET(request: Request) {
       platform: 'amazon',
       refresh_token: tokenData.refresh_token,
       status: 'connected',
+      is_connected: true,
+      sync_mode: 'oauth',
       updated_at: new Date().toISOString(),
     });
   }

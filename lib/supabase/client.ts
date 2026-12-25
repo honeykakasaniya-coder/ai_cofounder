@@ -38,6 +38,24 @@ type StoreRow = {
   created_at: string;
 };
 
+type StoreIntegrationRow = {
+  id: string;
+  user_id: string;
+  store_id: string | null;
+  platform: string;
+  refresh_token: string | null;
+  sync_mode: string | null;
+};
+
+type SkuMasterRow = {
+  user_id: string;
+  store_id: string | null;
+  asin: string | null;
+  sku: string;
+  cogs: number | null;
+  lead_time_days: number | null;
+};
+
 type Database = {
   public: {
     Tables: {
@@ -60,6 +78,20 @@ type Database = {
           created_at?: string;
         };
         Update: Partial<StoreRow>;
+        Relationships: [];
+      };
+      store_integrations: {
+        Row: StoreIntegrationRow;
+        Insert: Pick<StoreIntegrationRow, "user_id" | "platform"> &
+          Partial<Omit<StoreIntegrationRow, "user_id" | "platform">>;
+        Update: Partial<StoreIntegrationRow>;
+        Relationships: [];
+      };
+      sku_master: {
+        Row: SkuMasterRow;
+        Insert: Pick<SkuMasterRow, "user_id" | "sku"> &
+          Partial<Omit<SkuMasterRow, "user_id" | "sku">>;
+        Update: Partial<SkuMasterRow>;
         Relationships: [];
       };
       user_subscriptions: {
