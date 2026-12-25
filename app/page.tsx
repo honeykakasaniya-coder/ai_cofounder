@@ -375,12 +375,9 @@ export default function Home() {
             <Link href="/terms" className="hover:text-zinc-300 hover:underline">
               Terms of Service
             </Link>
-            <a
-              href="mailto:honey.kakasaniya@gmail.com"
-              className="hover:text-zinc-300 hover:underline"
-            >
+            <Link href="/contact" className="hover:text-zinc-300 hover:underline">
               Contact / Support
-            </a>
+            </Link>
             <a
               href="https://wa.me"
               target="_blank"
