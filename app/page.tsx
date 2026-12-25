@@ -95,7 +95,9 @@ export default function Home() {
               Your True Profit
             </div>
             <h1 className="mx-auto max-w-4xl text-4xl font-bold tracking-tight text-black sm:text-6xl md:text-7xl">
-              Get Your Store a Co-Founder.
+              <span className="mb-2 block whitespace-nowrap text-xl font-semibold text-black sm:text-2xl md:text-3xl">
+                Get Your Store a Co-Founder.
+              </span>
               <span className="mt-2 block bg-gradient-to-r from-emerald-300 to-teal-500 bg-clip-text text-transparent">
                 Your One-Desk Operator.
               </span>
