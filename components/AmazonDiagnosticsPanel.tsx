@@ -370,12 +370,12 @@ export default function AmazonDiagnosticsPanel({
   const q = searchQuery.trim().toLowerCase();
 
   return (
-    <section className="mt-8 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:p-5">
+    <section className="mt-8 space-y-5 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-100 sm:p-5">
       {/* Clean Executive Header */}
-      <header className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-gradient-to-r from-indigo-50/80 via-white to-teal-50/60 px-6 py-5 md:flex-row md:items-center">
+      <header className="flex flex-col justify-between gap-4 rounded-xl border border-slate-200/90 bg-gradient-to-r from-indigo-50/80 via-white to-teal-50/60 px-6 py-5 dark:border-white/[0.08] dark:from-[#1A1D24] dark:via-[#161920] dark:to-[#1B2426] md:flex-row md:items-center">
         <div>
           <div className="flex items-center gap-3">
-            <h2 className="text-lg font-semibold tracking-tight text-slate-900">
+            <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
               6-in-1 Amazon Profit & Risk Diagnostics
             </h2>
             {sampleMode ? (
@@ -393,7 +393,7 @@ export default function AmazonDiagnosticsPanel({
               </span>
             )}
           </div>
-          <p className="mt-1 text-xs text-slate-600">
+          <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
             Click any diagnostic module below to inspect SKU-level profit leaks, wasted ad spend, and inventory risks.
             {lastSyncedAt && ` • Last synced ${new Date(lastSyncedAt).toLocaleDateString()}`}
           </p>
@@ -405,7 +405,7 @@ export default function AmazonDiagnosticsPanel({
             setStatusMsg(null);
             setShowUploadModal(true);
           }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
         >
           <span>Data Sources & CSV Import</span>
         </button>
@@ -419,10 +419,10 @@ export default function AmazonDiagnosticsPanel({
             setSearchQuery('');
             setActiveDrawer('transactions');
           }}
-          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm"
+          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:bg-[#1A1D24]"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               1. True Net Profit & Bleeder SKUs
             </h3>
             <span className="rounded-md bg-emerald-50 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700">
@@ -432,22 +432,22 @@ export default function AmazonDiagnosticsPanel({
 
           {activeDiagnostics.transactions ? (
             <div className="mt-4">
-              <p className="text-2xl font-bold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 ₹{activeDiagnostics.transactions.totalNetProfit?.toLocaleString()}{' '}
-                <span className="text-xs font-normal text-slate-600">
+                <span className="text-xs font-normal text-slate-600 dark:text-slate-400">
                   net after Amazon fees & COGS
                 </span>
               </p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {activeDiagnostics.transactions.bleederCount ?? bleederList.length} SKU(s) under 15% net margin
               </p>
             </div>
           ) : (
-            <p className="mt-4 text-xs text-slate-600">
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">
               No transaction data yet. Import a Date Range Transaction CSV or enable SP-API sync.
             </p>
           )}
-          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700">
+          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700 dark:border-white/[0.06] dark:text-indigo-300">
             <span>Inspect SKU profit & COGS breakdown</span>
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </div>
@@ -459,10 +459,10 @@ export default function AmazonDiagnosticsPanel({
             setSearchQuery('');
             setActiveDrawer('ads');
           }}
-          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm"
+          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:bg-[#1A1D24]"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               2. Ad Spend Leak & Negative Keywords
             </h3>
             <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
@@ -472,23 +472,23 @@ export default function AmazonDiagnosticsPanel({
 
           {activeDiagnostics.ads ? (
             <div className="mt-4">
-              <p className="text-2xl font-bold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 ₹{activeDiagnostics.ads.totalWastedSpend?.toLocaleString()}{' '}
-                <span className="text-xs font-normal text-slate-600">
+                <span className="text-xs font-normal text-slate-600 dark:text-slate-400">
                   wasted on 0-order clicks
                 </span>
               </p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {negativeList.length} negative keyword candidates ready to block
               </p>
             </div>
           ) : (
-            <p className="mt-4 text-xs text-slate-600">
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">
               No ads report yet. Import a Sponsored Products Search Term CSV to detect wasted clicks.
             </p>
           )}
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3">
-            <div className="flex items-center gap-1 text-xs font-medium text-indigo-700">
+          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-slate-200 pt-3 dark:border-white/[0.06]">
+            <div className="flex items-center gap-1 text-xs font-medium text-indigo-700 dark:text-indigo-300">
               <span>View all wasted search terms</span>
               <span className="transition-transform group-hover:translate-x-1">→</span>
             </div>
@@ -516,10 +516,10 @@ export default function AmazonDiagnosticsPanel({
             setSearchQuery('');
             setActiveDrawer('inventory');
           }}
-          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm"
+          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:bg-[#1A1D24]"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               3. Stockout & Overstock Cash Radar
             </h3>
             <span className="rounded-md bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
@@ -530,25 +530,25 @@ export default function AmazonDiagnosticsPanel({
           {activeDiagnostics.inventory ? (
             <div className="mt-4">
               <div className="flex items-baseline gap-4">
-                <p className="text-2xl font-bold text-slate-900">
+                <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                   {activeDiagnostics.inventory.stockoutCount ?? 0}{' '}
-                  <span className="text-xs font-normal text-slate-600">stockout risks</span>
+                  <span className="text-xs font-normal text-slate-600 dark:text-slate-400">stockout risks</span>
                 </p>
-                <p className="text-lg font-semibold text-slate-900">
+                <p className="text-lg font-semibold text-slate-900 dark:text-slate-100">
                   {activeDiagnostics.inventory.overstockCount ?? 0}{' '}
-                  <span className="text-xs font-normal text-slate-600">overstock</span>
+                  <span className="text-xs font-normal text-slate-600 dark:text-slate-400">overstock</span>
                 </p>
               </div>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 Calculated against your supplier lead times
               </p>
             </div>
           ) : (
-            <p className="mt-4 text-xs text-slate-600">
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">
               No inventory data yet. Import an FBA Inventory CSV or sync via SP-API.
             </p>
           )}
-          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700">
+          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700 dark:border-white/[0.06] dark:text-indigo-300">
             <span>Open restock & lead-time planner</span>
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </div>
@@ -560,10 +560,10 @@ export default function AmazonDiagnosticsPanel({
             setSearchQuery('');
             setActiveDrawer('returns');
           }}
-          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm"
+          className="group cursor-pointer rounded-xl border border-slate-200/90 bg-slate-50/80 p-5 text-slate-900 transition hover:border-indigo-300 hover:bg-white hover:shadow-sm dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:hover:border-indigo-400 dark:hover:bg-[#1A1D24]"
         >
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
               4. Returns & Listing Health Shield
             </h3>
             <span className="rounded-md bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
@@ -573,22 +573,22 @@ export default function AmazonDiagnosticsPanel({
 
           {activeDiagnostics.returns || activeDiagnostics.health ? (
             <div className="mt-4">
-              <p className="text-2xl font-bold text-slate-900">
+              <p className="text-2xl font-bold text-slate-900 dark:text-slate-100">
                 {returnList.length}{' '}
-                <span className="text-xs font-normal text-slate-600">
+                <span className="text-xs font-normal text-slate-600 dark:text-slate-400">
                   high-return SKU(s) flagged
                 </span>
               </p>
-              <p className="mt-1 text-xs text-slate-600">
+              <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                 {activeDiagnostics.health?.suppressedCount ?? 0} suppressed or inactive listing(s)
               </p>
             </div>
           ) : (
-            <p className="mt-4 text-xs text-slate-600">
+            <p className="mt-4 text-xs text-slate-600 dark:text-slate-400">
               No returns report yet. Import a Customer Returns or Listing Quality CSV.
             </p>
           )}
-          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700">
+          <div className="mt-4 flex items-center justify-between border-t border-slate-200 pt-3 text-xs font-medium text-indigo-700 dark:border-white/[0.06] dark:text-indigo-300">
             <span>Inspect return reasons & listing defects</span>
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </div>
@@ -598,34 +598,34 @@ export default function AmazonDiagnosticsPanel({
       {/* MODAL: Data Sources & Manual CSV Upload */}
       {showUploadModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-full max-w-lg rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-6 shadow-2xl">
-            <div className="flex items-center justify-between border-b border-slate-200 pb-4">
-              <h3 className="text-base font-semibold text-slate-900">
+          <div className="w-full max-w-lg rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-6 shadow-2xl dark:border-white/[0.08] dark:bg-[#1A1D24]">
+            <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-white/[0.08]">
+              <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                 Amazon Data Sources & CSV Import
               </h3>
               <button
                 type="button"
                 onClick={() => setShowUploadModal(false)}
-                className="rounded-lg px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                className="rounded-lg px-2.5 py-1 text-xs text-slate-600 hover:bg-slate-100 hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#242832] dark:hover:text-slate-100"
               >
                 ✕
               </button>
             </div>
 
             <div className="mt-4 space-y-4">
-              <div className="rounded-xl border border-slate-300/80 bg-slate-100/70 p-4">
-                <p className="text-xs font-semibold text-slate-900">
+              <div className="rounded-xl border border-slate-300/80 bg-slate-100/70 p-4 dark:border-white/[0.08] dark:bg-[#161920]">
+                <p className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                   Automatic Daily Sync (Amazon SP-API)
                 </p>
-                <p className="mt-1 text-xs text-slate-600">
+                <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                   {isAutoSynced
                     ? 'Connected! Your orders, fees, and FBA inventory update automatically every 24 hours without CSV uploads.'
                     : 'Once your Amazon Seller Central developer app is approved, data syncs daily automatically. Until then, upload any Amazon CSV below.'}
                 </p>
               </div>
 
-              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 p-5 text-center">
-                <p className="text-xs text-slate-600">
+              <div className="rounded-xl border border-dashed border-slate-300 bg-slate-100/70 p-5 text-center dark:border-white/[0.08] dark:bg-[#161920]">
+                <p className="text-xs text-slate-600 dark:text-slate-400">
                   Supports Date Range Transactions, Sponsored Products Search Terms, FBA Inventory, Customer Returns, and Listing Quality reports.
                 </p>
                 <label className="mt-3 inline-flex cursor-pointer items-center justify-center rounded-xl bg-blue-600 px-5 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-700">
@@ -662,37 +662,37 @@ export default function AmazonDiagnosticsPanel({
       {/* SLIDE-OVER DETAIL DRAWER */}
       {activeDrawer && (
         <div className="fixed inset-0 z-50 flex justify-end bg-black/75 backdrop-blur-sm">
-          <div className="flex h-full w-full max-w-2xl flex-col border-l border-slate-300/80 bg-[#F8FAFC] shadow-2xl">
+          <div className="flex h-full w-full max-w-2xl flex-col border-l border-slate-300/80 bg-[#F8FAFC] shadow-2xl dark:border-white/[0.08] dark:bg-[#1A1D24]">
             {/* Drawer Header */}
-            <div className="flex items-center justify-between border-b border-slate-300/80 px-6 py-5">
+            <div className="flex items-center justify-between border-b border-slate-300/80 px-6 py-5 dark:border-white/[0.08]">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   {activeDrawer === 'transactions' && 'True Net Profit & Bleeder SKUs'}
                   {activeDrawer === 'ads' && 'Ad Spend Leaks & Negative Keywords'}
                   {activeDrawer === 'inventory' && 'FBA Stockout & Overstock Radar'}
                   {activeDrawer === 'returns' && 'Returns & Listing Health Shield'}
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-600">
+                <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
                   Detailed SKU diagnostics • Click any item to have your NetBrief assistant generate a fix
                   </p>
               </div>
               <button
                 type="button"
                 onClick={() => setActiveDrawer(null)}
-                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50"
+                className="rounded-xl border border-slate-300 bg-white px-3 py-1.5 text-xs text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
               >
                 Close ✕
               </button>
             </div>
 
             {/* Search / Filter Bar */}
-            <div className="border-b border-slate-200 px-6 py-3">
+            <div className="border-b border-slate-200 px-6 py-3 dark:border-white/[0.08]">
               <input
                 type="text"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
                 placeholder="Filter by SKU or keyword..."
-                className="w-full rounded-xl border border-slate-300 bg-slate-100/70 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none"
+                className="w-full rounded-xl border border-slate-300 bg-slate-100/70 px-3.5 py-2 text-xs text-slate-900 placeholder:text-slate-500 focus:border-blue-500 focus:outline-none dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:placeholder:text-slate-500"
               />
             </div>
 
@@ -707,11 +707,11 @@ export default function AmazonDiagnosticsPanel({
                         .map((b: BleederSku) => (
                         <div
                           key={b.sku}
-                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs"
+                          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920]"
                         >
                           <div>
-                            <p className="font-mono text-sm font-semibold text-slate-900">{b.sku}</p>
-                            <p className="mt-1 text-xs text-slate-600">
+                            <p className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{b.sku}</p>
+                            <p className="mt-1 text-xs text-slate-600 dark:text-slate-400">
                               Net Profit:{' '}
                               <span className={b.netProfit < 0 ? 'text-rose-700' : 'text-emerald-700'}>
                                 ₹{b.netProfit?.toLocaleString()} ({b.marginPct}% margin)
@@ -725,25 +725,25 @@ export default function AmazonDiagnosticsPanel({
                                 `Analyze SKU ${b.sku} which has a ${b.marginPct}% net margin (₹${b.netProfit} net profit). How do I stop the margin leak on Amazon India?`
                               )
                             }
-                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                            className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                           >
                             Ask AI to Fix →
                           </button>
                         </div>
                       ))}
                     {bleederList.length === 0 && (
-                      <p className="rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs">
+                      <p className="rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-400">
                         No bleeder SKUs detected yet. Upload a Date Range Transaction report first.
                       </p>
                     )}
                   </div>
 
                   {skus.length > 0 && (
-                    <div className="rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs">
-                      <h3 className="text-xs font-semibold text-slate-900">
+                    <div className="rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920]">
+                      <h3 className="text-xs font-semibold text-slate-900 dark:text-slate-100">
                         SKU Landed Cost (COGS) & Supplier Lead Time
                       </h3>
-                      <p className="mt-0.5 mb-3 text-[11px] text-slate-600">
+                      <p className="mt-0.5 mb-3 text-[11px] text-slate-600 dark:text-slate-400">
                         Update your unit cost below so future syncs compute exact net profit.
                       </p>
                       <div className="space-y-2">
@@ -752,25 +752,25 @@ export default function AmazonDiagnosticsPanel({
                           .map((item) => (
                             <div
                               key={item.id}
-                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-100/70 px-3 py-2 text-xs"
+                              className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-slate-300 bg-slate-100/70 px-3 py-2 text-xs dark:border-white/[0.08] dark:bg-[#1A1D24]"
                             >
-                              <code className="min-w-[110px] font-mono text-slate-900">{item.sku}</code>
-                              <label className="flex items-center gap-1.5 text-slate-600">
+                              <code className="min-w-[110px] font-mono text-slate-900 dark:text-slate-100">{item.sku}</code>
+                              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                                 COGS (₹):
                                 <input
                                   type="number"
                                   value={item.cogs}
                                   onChange={(e) => handleSkuFieldChange(item.id, 'cogs', e.target.value)}
-                                  className="w-20 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900"
+                                  className="w-20 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100"
                                 />
                               </label>
-                              <label className="flex items-center gap-1.5 text-slate-600">
+                              <label className="flex items-center gap-1.5 text-slate-600 dark:text-slate-400">
                                 Lead Days:
                                 <input
                                   type="number"
                                   value={item.lead_time_days}
                                   onChange={(e) => handleSkuFieldChange(item.id, 'lead_time_days', e.target.value)}
-                                  className="w-16 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900"
+                                  className="w-16 rounded border border-slate-300 bg-white px-2 py-1 text-slate-900 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100"
                                 />
                               </label>
                               <button
@@ -792,8 +792,8 @@ export default function AmazonDiagnosticsPanel({
               {/* 2. ADS DRAWER */}
               {activeDrawer === 'ads' && (
                 <div className="space-y-3">
-                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5">
-                    <p className="text-xs text-slate-700">
+                  <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-blue-200 bg-blue-50 p-3.5 dark:border-blue-400/20 dark:bg-blue-500/10">
+                    <p className="text-xs text-slate-700 dark:text-slate-300">
                       Review wasted search terms and approve negative keywords for Amazon.
                     </p>
                     {!sampleMode && (
@@ -811,8 +811,8 @@ export default function AmazonDiagnosticsPanel({
                   </div>
 
                   {negativeList.length > 0 && (
-                    <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-3.5">
-                      <p className="text-xs text-slate-700">
+                    <div className="flex items-center justify-between rounded-xl border border-blue-200 bg-blue-50 p-3.5 dark:border-blue-400/20 dark:bg-blue-500/10">
+                      <p className="text-xs text-slate-700 dark:text-slate-300">
                         Copy all {negativeList.length} zero-order terms to paste into Amazon Campaign Manager
                       </p>
                       <button
@@ -830,10 +830,10 @@ export default function AmazonDiagnosticsPanel({
                     .map((k: NegativeKeywordDiagnostic, idx: number) => (
                       <div
                         key={idx}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920]"
                       >
                         <div>
-                          <p className="text-sm font-medium text-slate-900">{k.term}</p>
+                          <p className="text-sm font-medium text-slate-900 dark:text-slate-100">{k.term}</p>
                           <p className="mt-0.5 text-xs text-rose-700">
                             {k.clicks} clicks • ₹{k.spend} wasted (0 orders)
                           </p>
@@ -845,7 +845,7 @@ export default function AmazonDiagnosticsPanel({
                               `Search term "${k.term}" spent ₹${k.spend} across ${k.clicks} clicks with 0 orders. Should I add it as Negative Exact or Negative Phrase?`
                             )
                           }
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                         >
                           Ask AI →
                         </button>
@@ -853,7 +853,7 @@ export default function AmazonDiagnosticsPanel({
                     ))}
 
                   {negativeList.length === 0 && (
-                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs">
+                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-400">
                       <p>
                         No wasted ad search terms detected yet. Upload a Sponsored Products Search Term CSV (or sync via SP-API) to inspect 0-order clicks.
                       </p>
@@ -880,10 +880,10 @@ export default function AmazonDiagnosticsPanel({
                     .map((s: StockoutRisk) => (
                       <div
                         key={s.sku}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920]"
                       >
                         <div>
-                          <p className="font-mono text-sm font-semibold text-slate-900">{s.sku}</p>
+                          <p className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{s.sku}</p>
                           <p className="mt-0.5 text-xs text-rose-700">
                             {s.daysOfCover} days of cover left (Supplier lead time: {s.leadTime} days)
                           </p>
@@ -895,7 +895,7 @@ export default function AmazonDiagnosticsPanel({
                               `SKU ${s.sku} only has ${s.daysOfCover} days of FBA inventory cover left, while supplier lead time is ${s.leadTime} days. Calculate a reorder plan to prevent rank loss.`
                             )
                           }
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                         >
                           Plan Reorder →
                         </button>
@@ -903,7 +903,7 @@ export default function AmazonDiagnosticsPanel({
                     ))}
 
                   {stockoutList.length === 0 && (
-                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs">
+                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-400">
                       <p>
                         No stockout or overstock risks detected yet. Upload an FBA Inventory CSV (or sync via SP-API) to forecast days of cover.
                       </p>
@@ -930,10 +930,10 @@ export default function AmazonDiagnosticsPanel({
                     .map((r: HighReturnSku) => (
                       <div
                         key={r.sku}
-                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs"
+                        className="flex items-center justify-between gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920]"
                       >
                         <div>
-                          <p className="font-mono text-sm font-semibold text-slate-900">{r.sku}</p>
+                          <p className="font-mono text-sm font-semibold text-slate-900 dark:text-slate-100">{r.sku}</p>
                           <p className="mt-0.5 text-xs text-amber-800">
                             {r.count} returns • Reasons: {r.reasons?.join(', ') || 'N/A'}
                           </p>
@@ -945,7 +945,7 @@ export default function AmazonDiagnosticsPanel({
                               `SKU ${r.sku} received ${r.count} customer returns with reasons: ${r.reasons?.join(', ')}. Suggest listing copy and packaging fixes.`
                             )
                           }
-                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50"
+                          className="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                         >
                           Fix Listing →
                         </button>
@@ -953,7 +953,7 @@ export default function AmazonDiagnosticsPanel({
                     ))}
 
                   {returnList.length === 0 && (
-                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs">
+                    <div className="space-y-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-4 text-xs text-slate-600 shadow-2xs dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-400">
                       <p>
                         No high-return SKUs or suppressed listings detected yet. Upload an FBA Customer Returns or Listing Quality CSV to inspect defects.
                       </p>

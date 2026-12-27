@@ -49,8 +49,7 @@
 }
 
 /* Pearl Grey workspace and Midnight Navy navigation theme */
-:root,
-.dark {
+:root {
   --background: #F1F5F9;
   --foreground: #0F172A;
   --card: #FFFFFF;
@@ -62,7 +61,7 @@
   --secondary: #eef2f6;
   --secondary-foreground: #1e293b;
   --muted: #f1f5f9;
-  --muted-foreground: #475569;
+  --muted-foreground: #64748B;
   --accent: #eff6ff;
   --accent-foreground: #1d4ed8;
   --destructive: #e11d48;
@@ -83,6 +82,40 @@
   --sidebar-accent-foreground: #E2E8F0;
   --sidebar-border: #1E293B;
   --sidebar-ring: rgba(79, 70, 229, 0.25);
+}
+
+.dark {
+  --background: #121418;
+  --foreground: #F1F5F9;
+  --card: #1A1D24;
+  --card-foreground: #F1F5F9;
+  --popover: #1A1D24;
+  --popover-foreground: #F1F5F9;
+  --primary: #6366F1;
+  --primary-foreground: #FFFFFF;
+  --secondary: #242832;
+  --secondary-foreground: #E2E8F0;
+  --muted: #242832;
+  --muted-foreground: #94A3B8;
+  --accent: #242832;
+  --accent-foreground: #C7D2FE;
+  --destructive: #F43F5E;
+  --border: rgba(255, 255, 255, 0.08);
+  --input: rgba(255, 255, 255, 0.12);
+  --ring: rgba(99, 102, 241, 0.4);
+  --chart-1: #818CF8;
+  --chart-2: #38BDF8;
+  --chart-3: #A5B4FC;
+  --chart-4: #FBBF24;
+  --chart-5: #34D399;
+  --sidebar: #0D1017;
+  --sidebar-foreground: #E2E8F0;
+  --sidebar-primary: #6366F1;
+  --sidebar-primary-foreground: #FFFFFF;
+  --sidebar-accent: #1A1D24;
+  --sidebar-accent-foreground: #E2E8F0;
+  --sidebar-border: rgba(255, 255, 255, 0.08);
+  --sidebar-ring: rgba(99, 102, 241, 0.4);
 }
 
 @layer base {

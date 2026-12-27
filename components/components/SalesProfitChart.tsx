@@ -44,15 +44,15 @@ export default function SalesProfitChart({
     }).format(value * currencyMultiplier);
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 text-slate-900 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-100">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
-          <h2 className="text-sm font-semibold text-slate-900">Gross Sales vs. Net Profit Trend</h2>
-          <p className="text-xs text-slate-500">Track revenue momentum against true post-fee margin</p>
+          <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Gross Sales vs. Net Profit Trend</h2>
+          <p className="text-xs text-slate-500 dark:text-slate-400">Track revenue momentum against true post-fee margin</p>
         </div>
 
         {showRangeControls && (
-          <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1">
+          <div className="flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 p-1 dark:border-white/[0.08] dark:bg-[#161920]">
             {(['7D', '30D', '90D'] as const).map((item) => (
               <button
                 key={item}
@@ -60,7 +60,7 @@ export default function SalesProfitChart({
                 className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                   range === item
                     ? 'bg-indigo-600 text-white shadow-sm'
-                    : 'text-slate-600 hover:bg-white hover:text-slate-900'
+                    : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#242832] dark:hover:text-slate-100'
                 }`}
               >
                 {item}
@@ -88,11 +88,11 @@ export default function SalesProfitChart({
             <YAxis stroke="#64748B" fontSize={11} tickLine={false} tickFormatter={(v) => money(Number(v))} />
             <Tooltip
               contentStyle={{
-                backgroundColor: '#FFFFFF',
-                borderColor: '#E2E8F0',
+                backgroundColor: 'var(--card)',
+                borderColor: 'var(--border)',
                 borderRadius: '12px',
                 fontSize: '12px',
-                color: '#0F172A',
+                color: 'var(--foreground)',
               }}
               formatter={(value) => [money(Number(value ?? 0)), '']}
             />

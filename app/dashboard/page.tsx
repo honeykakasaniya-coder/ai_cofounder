@@ -26,6 +26,8 @@ import {
   Settings2,
   ShoppingBag,
   Sparkles,
+  Sun,
+  Moon,
   TrendingUp,
   X,
 } from "lucide-react";
@@ -181,11 +183,27 @@ export default function DashboardPage() {
   const [creditConfirmation, setCreditConfirmation] =
     useState<CreditConfirmationRequest | null>(null);
   const [dateRange, setDateRange] = useState<DateRange>("7D");
+  const [isDarkMode, setIsDarkMode] = useState(false);
   const analyzingRef = useRef(false);
   const quickStoreInputRef = useRef<HTMLInputElement>(null);
   const creditConfirmationResolver = useRef<
     ((decision: CreditConfirmationDecision) => void) | null
   >(null);
+
+  useEffect(() => {
+    const darkMode = localStorage.getItem("netbrief-theme") === "dark";
+    document.documentElement.classList.toggle("dark", darkMode);
+    if (darkMode) {
+      window.setTimeout(() => setIsDarkMode(true), 0);
+    }
+  }, []);
+
+  const toggleTheme = () => {
+    const nextDarkMode = !isDarkMode;
+    setIsDarkMode(nextDarkMode);
+    document.documentElement.classList.toggle("dark", nextDarkMode);
+    localStorage.setItem("netbrief-theme", nextDarkMode ? "dark" : "light");
+  };
 
   const demoMode = store?.platform === "Demo Store";
   const totalCreditsRemaining = subscription
@@ -648,8 +666,8 @@ export default function DashboardPage() {
 
   if (loadingStore) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] text-slate-500">
-        <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-blue-600" />
+      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] text-slate-500 dark:bg-[#121418] dark:text-slate-400">
+        <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-indigo-600 dark:text-indigo-400" />
         Loading command center...
       </main>
     );
@@ -657,13 +675,13 @@ export default function DashboardPage() {
 
   if (storeError || !store || !subscription) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] px-6 text-slate-600">
-        <section className="max-w-lg rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm">
-          <CircleHelp className="mx-auto h-8 w-8 text-blue-600" />
-          <h1 className="mt-4 text-xl font-semibold text-slate-900">
+      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] px-6 text-slate-600 dark:bg-[#121418] dark:text-slate-400">
+        <section className="max-w-lg rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]">
+          <CircleHelp className="mx-auto h-8 w-8 text-indigo-600 dark:text-indigo-400" />
+          <h1 className="mt-4 text-xl font-semibold text-slate-900 dark:text-slate-100">
             Your store isn’t ready yet
           </h1>
-          <p className="mt-2 text-sm text-slate-500">
+          <p className="mt-2 text-sm text-slate-500 dark:text-slate-400">
             {storeError ??
               (!subscription
                 ? "Your plan could not be loaded."
@@ -946,8 +964,8 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F1F5F9] text-slate-700">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-800 bg-[#0F172A] px-4 py-6 text-slate-200 lg:flex">
+    <div className="min-h-screen bg-[#F1F5F9] text-slate-700 dark:bg-[#121418] dark:text-slate-300">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-800 bg-[#0F172A] px-4 py-6 text-slate-200 dark:border-white/[0.08] dark:bg-[#0D1017]">
         <div className="flex items-center gap-2 px-2">
           <div className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
           <Link
@@ -1035,13 +1053,13 @@ export default function DashboardPage() {
       {/* Main Content Area */}
       <div className="lg:pl-60">
         {/* Clean Top Header with Quick Drawer Toggles */}
-        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur-md">
+        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#161920]/90">
           <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex flex-wrap items-center gap-2.5">
-              <p className="text-sm font-semibold text-slate-900">
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                 Command Center
               </p>
-              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-300">
                 {planBadgeText}
               </span>
               {subscription?.plan !== "scale" && (
@@ -1052,7 +1070,7 @@ export default function DashboardPage() {
                       subscription?.plan === "growth" ? "scale" : "growth",
                     )
                   }
-                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline dark:text-indigo-300 dark:hover:text-indigo-200"
                 >
                   Upgrade
                 </button>
@@ -1068,8 +1086,8 @@ export default function DashboardPage() {
                 }
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "sync"
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                 }`}
               >
                 <Link2 className="h-3.5 w-3.5 text-indigo-600" />
@@ -1085,12 +1103,28 @@ export default function DashboardPage() {
                 }
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "digest"
-                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700 dark:border-indigo-400 dark:bg-indigo-500/15 dark:text-indigo-300"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                 }`}
               >
                 <Bell className="h-3.5 w-3.5 text-indigo-600" />
                 8:00 AM Digest
+              </button>
+
+              <button
+                type="button"
+                onClick={toggleTheme}
+                aria-label={
+                  isDarkMode ? "Switch to light mode" : "Switch to dark mode"
+                }
+                aria-pressed={isDarkMode}
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832] dark:hover:text-white"
+              >
+                {isDarkMode ? (
+                  <Sun className="h-4 w-4" />
+                ) : (
+                  <Moon className="h-4 w-4" />
+                )}
               </button>
 
               <button
@@ -1110,7 +1144,7 @@ export default function DashboardPage() {
                   onClick={() => void triggerSilentSpApiSync(store.id)}
                   disabled={autoSyncing}
                   title="Sync Amazon SP-API"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${autoSyncing ? "animate-spin text-blue-600" : ""}`}
@@ -1121,7 +1155,7 @@ export default function DashboardPage() {
               {!storeLimitReached && (
                 <Link
                   href="/onboarding?addStore=1"
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
                 >
                   + Store ({storeCount}/{subscription.max_stores})
                 </Link>
@@ -1137,10 +1171,10 @@ export default function DashboardPage() {
           {/* Title Row */}
           <div className="flex flex-wrap items-end justify-between gap-4">
             <div>
-              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900 dark:text-slate-100">
                 Good to see you. Let’s grow {store.name}.
               </h1>
-              <p className="mt-1 text-sm text-slate-500">
+              <p className="mt-1 text-sm text-slate-500 dark:text-slate-400">
                 Track net margin, wasted ad spend, and inventory risks in one calm view.
               </p>
             </div>
@@ -1148,9 +1182,9 @@ export default function DashboardPage() {
 
           {/* Subtle Authorization Prompt if in Preview Mode */}
           {integration?.sync_mode === "public_preview" && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-              <p className="text-sm text-slate-700">
-                <span className="font-semibold text-blue-900">
+            <section className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between dark:border-blue-400/20 dark:bg-blue-500/10">
+              <p className="text-sm text-slate-700 dark:text-slate-300">
+                <span className="font-semibold text-blue-900 dark:text-blue-200">
                   Storefront connected.
                 </span>{" "}
                 Authorize read-only Seller Central access to unlock live Orders,
@@ -1174,17 +1208,17 @@ export default function DashboardPage() {
 
           {/* Sample Data Onboarding Banner */}
           {emptyStoreSampleEligible && !sampleBannerDismissed && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/[0.08] dark:bg-[#1A1D24]">
               <div className="flex items-center gap-3">
-                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600 dark:bg-blue-500/15 dark:text-blue-300">
                   <Sparkles className="h-4 w-4" />
                 </div>
                 <div>
-                  <p className="text-sm font-medium text-slate-900">
+                  <p className="text-sm font-medium text-slate-900 dark:text-slate-100">
                     New store connected? Preview your dashboard with sample data.
                   </p>
                   {sampleDataActive && (
-                    <p className="text-xs text-blue-600">
+                    <p className="text-xs text-blue-600 dark:text-blue-300">
                       Sample data is active and will clear automatically when you import a CSV.
                     </p>
                   )}
@@ -1203,7 +1237,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => setSampleBannerDismissed(true)}
                   aria-label="Dismiss sample data banner"
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#242832] dark:hover:text-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1213,20 +1247,20 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Store Link Sync */}
           {activePanel === "sync" && (
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]">
               <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     Quick Store Sync — Amazon Store Link
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Paste a public storefront link for instant catalog preview, or authorize live Seller Central data.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActivePanel("none")}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#242832] dark:hover:text-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1242,7 +1276,7 @@ export default function DashboardPage() {
                   onChange={(event) => setQuickStoreUrl(event.target.value)}
                   placeholder="https://www.amazon.in/stores/..."
                   required
-                  className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
+                  className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-100 dark:placeholder:text-slate-500 dark:focus:bg-[#161920]"
                 />
                 <button
                   type="submit"
@@ -1255,7 +1289,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => void handleAuthorizeAmazon()}
                   disabled={authorizingAmazon}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
                 >
                   1-Click Amazon Login
                 </button>
@@ -1264,7 +1298,7 @@ export default function DashboardPage() {
                     className={`text-xs lg:col-span-3 ${
                       storeSyncError || authorizationError
                         ? "text-rose-600"
-                        : "text-blue-600"
+                        : "text-blue-600 dark:text-blue-300"
                     }`}
                   >
                     {storeSyncError || authorizationError || storeSyncNotice}
@@ -1276,20 +1310,20 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Unified WhatsApp & 8:00 AM Profit Digest */}
           {activePanel === "digest" && (
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]">
               <div className="mb-4 flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-semibold text-slate-900">
+                  <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
                     WhatsApp Alerts &amp; 8:00 AM Daily Profit Digest
                   </h2>
-                  <p className="mt-0.5 text-xs text-slate-500">
+                  <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                     Configure morning briefings and real-time Buy Box alerts.
                   </p>
                 </div>
                 <button
                   type="button"
                   onClick={() => setActivePanel("none")}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#242832] dark:hover:text-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1297,8 +1331,8 @@ export default function DashboardPage() {
               {hasGrowthFeatures ? (
                 <DigestSetupCard />
               ) : (
-                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
-                  <p className="text-xs text-slate-600">
+                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4 dark:bg-[#161920]">
+                  <p className="text-xs text-slate-600 dark:text-slate-400">
                     WhatsApp daily profit digests and instant alerts are included on the Growth plan.
                   </p>
                   <button
@@ -1315,7 +1349,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: SKU COGS Manager */}
           {activePanel === "cogs" && (
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Unit Economics &amp; COGS
@@ -1323,7 +1357,7 @@ export default function DashboardPage() {
                 <button
                   type="button"
                   onClick={() => setActivePanel("none")}
-                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700 dark:hover:bg-[#242832] dark:hover:text-slate-100"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1336,22 +1370,24 @@ export default function DashboardPage() {
           )}
 
           {/* 1. Single Unified Top KPI Bar (Replaces 5 heavy boxes) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
-            <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]">
+            <div className="grid grid-cols-2 divide-y divide-slate-100 dark:divide-white/[0.06] sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
               {metricCards.map(({ label, value, change, highlight }) => (
                 <div
                   key={label}
-                  className="p-5 transition hover:bg-slate-50/70"
+                  className="p-5 transition hover:bg-slate-50/70 dark:hover:bg-[#20242D]"
                 >
-                  <p className="text-xs font-medium text-slate-500">{label}</p>
+                  <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
                   <p
                     className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${
-                      highlight ? "text-emerald-600" : "text-slate-900"
+                      highlight
+                        ? "text-emerald-600 dark:text-emerald-400"
+                        : "text-slate-900 dark:text-slate-100"
                     }`}
                   >
                     {value}
                   </p>
-                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400 dark:text-slate-500">
                     {demoMode ? (
                       <ArrowUpRight className="h-3 w-3 text-blue-600" />
                     ) : (
@@ -1414,14 +1450,14 @@ export default function DashboardPage() {
           {/* 4. Deduplicated AI Actionable Suggestions */}
           <section
             id="suggestions"
-            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm"
+            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24]"
           >
             <div className="mb-4 flex items-center justify-between">
               <div>
-                <h2 className="text-base font-semibold text-slate-900">
+                <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
                   AI Actionable Suggestions
                 </h2>
-                <p className="mt-0.5 text-xs text-slate-500">
+                <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
                   Ranked by money saved and operational risk prevented.
                 </p>
               </div>
@@ -1429,7 +1465,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => store && void analyzeStore(store)}
                 disabled={analyzing}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${analyzing ? "animate-spin text-blue-600" : ""}`}
@@ -1439,41 +1475,41 @@ export default function DashboardPage() {
             </div>
 
             {analysisError && (
-              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
                 {analysisError}
               </p>
             )}
             {applyError && (
-              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700 dark:bg-rose-500/10 dark:text-rose-300">
                 {applyError}
               </p>
             )}
 
             {suggestions.length === 0 ? (
-              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center">
-                <p className="text-xs text-slate-500">
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center dark:border-white/[0.08] dark:bg-[#161920]">
+                <p className="text-xs text-slate-500 dark:text-slate-400">
                   Import an Amazon report via Diagnostics above to generate SKU-specific profit and ad recommendations.
                 </p>
               </div>
             ) : (
-              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80 dark:divide-white/[0.06] dark:border-white/[0.08]">
                 {suggestions.map((item) => {
                   const applied = appliedIds.includes(item.id);
                   return (
                     <div
                       key={item.id}
-                      className="flex flex-col justify-between gap-3 p-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center"
+                      className="flex flex-col justify-between gap-3 p-4 transition hover:bg-slate-50/70 dark:hover:bg-[#20242D] sm:flex-row sm:items-center"
                     >
                       <div className="space-y-1">
                         <div className="flex items-center gap-2">
-                          <h3 className="text-sm font-medium text-slate-900">
+                          <h3 className="text-sm font-medium text-slate-900 dark:text-slate-100">
                             {item.title}
                           </h3>
-                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
+                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700 dark:border-indigo-400/30 dark:bg-indigo-500/15 dark:text-indigo-300">
                             {item.impact}
                           </span>
                         </div>
-                        <p className="text-xs leading-5 text-slate-500">
+                        <p className="text-xs leading-5 text-slate-500 dark:text-slate-400">
                           {item.detail}
                         </p>
                       </div>
@@ -1481,7 +1517,7 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => void approveSuggestion(item)}
                         disabled={applied || applyingId === item.id}
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400 dark:disabled:bg-[#242832] dark:disabled:text-slate-500"
                       >
                         {applied
                           ? "Applied"
