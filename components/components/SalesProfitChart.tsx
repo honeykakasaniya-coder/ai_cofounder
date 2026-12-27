@@ -44,7 +44,7 @@ export default function SalesProfitChart({
     }).format(value * currencyMultiplier);
 
   return (
-    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 text-slate-900 shadow-sm dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-100">
+    <div className="rounded-2xl border border-slate-200/90 bg-white p-5 text-slate-900 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-100">
       <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
         <div>
           <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">Gross Sales vs. Net Profit Trend</h2>
@@ -59,7 +59,7 @@ export default function SalesProfitChart({
                 onClick={() => onRangeChange(item)}
                 className={`rounded-md px-3 py-1 text-xs font-medium transition ${
                   range === item
-                    ? 'bg-indigo-600 text-white shadow-sm'
+                    ? 'bg-[#1E3A8A] text-white shadow-sm'
                     : 'text-slate-600 hover:bg-white hover:text-slate-900 dark:text-slate-400 dark:hover:bg-[#242832] dark:hover:text-slate-100'
                 }`}
               >
@@ -75,8 +75,8 @@ export default function SalesProfitChart({
           <AreaChart data={data} margin={{ top: 5, right: 10, left: -15, bottom: 0 }}>
             <defs>
               <linearGradient id="salesGrad" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="5%" stopColor="#4F46E5" stopOpacity={0.25} />
-                <stop offset="95%" stopColor="#4F46E5" stopOpacity={0} />
+                <stop offset="5%" stopColor="var(--chart-sales)" stopOpacity={0.25} />
+                <stop offset="95%" stopColor="var(--chart-sales)" stopOpacity={0} />
               </linearGradient>
               <linearGradient id="profitGrad" x1="0" y1="0" x2="0" y2="1">
                 <stop offset="5%" stopColor="#059669" stopOpacity={0.25} />
@@ -100,7 +100,7 @@ export default function SalesProfitChart({
               type="monotone"
               dataKey="grossSales"
               name="Gross Sales"
-              stroke="#4F46E5"
+              stroke="var(--chart-sales)"
               strokeWidth={2}
               fillOpacity={1}
               fill="url(#salesGrad)"
