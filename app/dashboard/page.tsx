@@ -966,8 +966,8 @@ export default function DashboardPage() {
       <div>
         {/* Clean Top Header with Quick Drawer Toggles */}
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#161920]/90">
-          <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-6 py-3">
-            <div className="flex flex-wrap items-center gap-2.5">
+          <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
+            <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
               <Link
                 href="/"
                 className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
@@ -975,31 +975,12 @@ export default function DashboardPage() {
                 NetBrief
               </Link>
               <span className="text-slate-300 dark:text-slate-600">/</span>
-              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">
-                Command Center
-              </p>
-              <span className="rounded-full border border-blue-900/15 bg-blue-950/5 px-2.5 py-0.5 text-xs font-medium text-[#1E3A8A] dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-blue-300">
-                {planBadgeText}
-              </span>
-              {subscription?.plan !== "scale" && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setUpgradePlan(
-                      subscription?.plan === "growth" ? "scale" : "growth",
-                    )
-                  }
-                  className="text-xs font-medium text-[#1E3A8A] hover:text-[#172554] hover:underline dark:text-blue-300 dark:hover:text-blue-200"
-                >
-                  Upgrade
-                </button>
-              )}
               <div className="relative">
                 <button
                   type="button"
                   aria-expanded={isStoreMenuOpen}
                   onClick={() => setIsStoreMenuOpen((open) => !open)}
-                  className="inline-flex h-9 max-w-48 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
+                  className="inline-flex h-9 max-w-48 items-center gap-2 rounded-lg border border-slate-200/90 bg-slate-50 px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-100 dark:border-white/[0.08] dark:bg-white/[0.04] dark:text-slate-300 dark:hover:bg-white/[0.07]"
                 >
                   <ShoppingBag className="h-3.5 w-3.5 shrink-0 text-[#1E3A8A] dark:text-blue-400" />
                   <span className="truncate">{store.name}</span>
@@ -1024,13 +1005,40 @@ export default function DashboardPage() {
                         </span>
                       </button>
                     ))}
+                    {!storeLimitReached && (
+                      <Link
+                        href="/onboarding?addStore=1"
+                        className="mt-1 block rounded-lg border-t border-slate-100 px-3 py-2 text-xs font-medium text-slate-600 transition hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-400 dark:hover:bg-[#242832]"
+                      >
+                        + Add store
+                      </Link>
+                    )}
                   </div>
                 )}
               </div>
+              <span className="rounded-full border border-blue-900/15 bg-blue-950/5 px-2.5 py-0.5 text-xs font-medium text-[#1E3A8A] dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-blue-300">
+                {planBadgeText}
+              </span>
+              {subscription?.plan !== "scale" && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    setUpgradePlan(
+                      subscription?.plan === "growth" ? "scale" : "growth",
+                    )
+                  }
+                  className="text-xs font-medium text-[#1E3A8A] hover:text-[#172554] hover:underline dark:text-blue-300 dark:hover:text-blue-200"
+                >
+                  Upgrade
+                </button>
+              )}
             </div>
 
             {/* Compact Action Toolbar (Replaces heavy stacked setup cards) */}
-            <div className="flex flex-wrap items-center gap-2">
+            <div
+              aria-busy={autoSyncing}
+              className="flex shrink-0 items-center gap-2"
+            >
               <button
                 type="button"
                 onClick={() =>
@@ -1065,22 +1073,6 @@ export default function DashboardPage() {
 
               <button
                 type="button"
-                onClick={toggleTheme}
-                aria-label={
-                  isDarkMode ? "Switch to light mode" : "Switch to dark mode"
-                }
-                aria-pressed={isDarkMode}
-                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 transition hover:bg-slate-50 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832] dark:hover:text-white"
-              >
-                {isDarkMode ? (
-                  <Sun className="h-4 w-4" />
-                ) : (
-                  <Moon className="h-4 w-4" />
-                )}
-              </button>
-
-              <button
-                type="button"
                 onClick={() =>
                   setActivePanel((p) => (p === "cogs" ? "none" : "cogs"))
                 }
@@ -1090,34 +1082,13 @@ export default function DashboardPage() {
                 SKU COGS
               </button>
 
-              {hasAutoSyncToken && (
-                <button
-                  type="button"
-                  onClick={() => void triggerSilentSpApiSync(store.id)}
-                  disabled={autoSyncing}
-                  title="Sync Amazon SP-API"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${autoSyncing ? "animate-spin text-blue-600" : ""}`}
-                  />
-                </button>
-              )}
-
-              {!storeLimitReached && (
-                <Link
-                  href="/onboarding?addStore=1"
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
-                >
-                  + Store ({storeCount}/{subscription.max_stores})
-                </Link>
-              )}
               <Link
                 href="/onboarding"
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
+                aria-label="Settings"
+                title="Settings"
+                className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 dark:hover:bg-[#242832]"
               >
                 <Settings2 className="h-3.5 w-3.5" />
-                Settings
               </Link>
             </div>
           </div>
@@ -1536,6 +1507,26 @@ export default function DashboardPage() {
           }
         />
       )}
+
+      <button
+        type="button"
+        onClick={toggleTheme}
+        aria-label={isDarkMode ? "Switch to light mode" : "Switch to dark mode"}
+        aria-pressed={isDarkMode}
+        className="fixed bottom-5 left-5 z-30 inline-flex items-center gap-2 rounded-full border border-slate-200/90 bg-white/85 px-3 py-1.5 text-xs font-medium text-slate-600 shadow-sm backdrop-blur-md opacity-80 transition hover:opacity-100 hover:border-slate-300 hover:text-slate-900 dark:border-white/[0.08] dark:bg-[#1A1D24]/85 dark:text-slate-400 dark:hover:text-white"
+      >
+        {isDarkMode ? (
+          <>
+            <Sun className="h-3.5 w-3.5" />
+            <span>Light</span>
+          </>
+        ) : (
+          <>
+            <Moon className="h-3.5 w-3.5" />
+            <span>Dark</span>
+          </>
+        )}
+      </button>
 
       <FloatingCofounderDock
         storeContext={store}
