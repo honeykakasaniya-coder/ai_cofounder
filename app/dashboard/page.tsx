@@ -648,7 +648,7 @@ export default function DashboardPage() {
 
   if (loadingStore) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] text-slate-500">
+      <main className="flex min-h-screen items-center justify-center bg-[#EEF2F6] text-slate-500">
         <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-blue-600" />
         Loading command center...
       </main>
@@ -657,8 +657,8 @@ export default function DashboardPage() {
 
   if (storeError || !store || !subscription) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] px-6 text-slate-600">
-        <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+      <main className="flex min-h-screen items-center justify-center bg-[#EEF2F6] px-6 text-slate-600">
+        <section className="max-w-lg rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-8 text-center shadow-sm">
           <CircleHelp className="mx-auto h-8 w-8 text-blue-600" />
           <h1 className="mt-4 text-xl font-semibold text-slate-900">
             Your store isn’t ready yet
@@ -946,9 +946,9 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#F4F6F9] text-slate-700">
+    <div className="min-h-screen bg-[#EEF2F6] text-slate-700">
       {/* Crisp Light-Grey Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-200/80 bg-[#F8FAFC] px-4 py-6 lg:flex">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-300/80 bg-[#F8FAFC] px-4 py-6 lg:flex">
         <div className="flex items-center gap-2 px-2">
           <div className="h-2.5 w-2.5 rounded-full bg-blue-600" />
           <Link
@@ -964,7 +964,7 @@ export default function DashboardPage() {
             type="button"
             aria-expanded={isStoreMenuOpen}
             onClick={() => setIsStoreMenuOpen((open) => !open)}
-            className="flex w-full items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3 text-left shadow-2xs transition hover:border-blue-300"
+            className="flex w-full items-center gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-3 text-left shadow-2xs transition hover:border-blue-300"
           >
             <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
               <ShoppingBag className="h-4 w-4" />
@@ -980,7 +980,7 @@ export default function DashboardPage() {
             <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
           {isStoreMenuOpen && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-1.5 shadow-lg">
               {stores.map((availableStore) => (
                 <button
                   key={availableStore.id}
@@ -1023,7 +1023,7 @@ export default function DashboardPage() {
           </a>
         </nav>
 
-        <div className="mt-auto space-y-2 border-t border-slate-200/80 pt-4">
+        <div className="mt-auto space-y-2 border-t border-slate-300/80 pt-4">
           <Link
             href="/onboarding"
             className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
@@ -1036,7 +1036,7 @@ export default function DashboardPage() {
       {/* Main Content Area */}
       <div className="lg:pl-60">
         {/* Clean Top Header with Quick Drawer Toggles */}
-        <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+        <header className="sticky top-0 z-10 border-b border-slate-300/80 bg-[#F8FAFC] backdrop-blur-md">
           <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex flex-wrap items-center gap-2.5">
               <p className="text-sm font-semibold text-slate-900">
@@ -1070,7 +1070,7 @@ export default function DashboardPage() {
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "sync"
                     ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    : "border-slate-300/80 bg-[#F8FAFC] text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Link2 className="h-3.5 w-3.5 text-blue-600" />
@@ -1087,7 +1087,7 @@ export default function DashboardPage() {
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "digest"
                     ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                    : "border-slate-300/80 bg-[#F8FAFC] text-slate-700 hover:bg-slate-100"
                 }`}
               >
                 <Bell className="h-3.5 w-3.5 text-blue-600" />
@@ -1111,7 +1111,7 @@ export default function DashboardPage() {
                   onClick={() => void triggerSilentSpApiSync(store.id)}
                   disabled={autoSyncing}
                   title="Sync Amazon SP-API"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] text-slate-600 hover:bg-slate-100"
                 >
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${autoSyncing ? "animate-spin text-blue-600" : ""}`}
@@ -1122,7 +1122,7 @@ export default function DashboardPage() {
               {!storeLimitReached && (
                 <Link
                   href="/onboarding?addStore=1"
-                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
                 >
                   + Store ({storeCount}/{subscription.max_stores})
                 </Link>
@@ -1175,7 +1175,7 @@ export default function DashboardPage() {
 
           {/* Sample Data Onboarding Banner */}
           {emptyStoreSampleEligible && !sampleBannerDismissed && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                   <Sparkles className="h-4 w-4" />
@@ -1214,7 +1214,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Store Link Sync */}
           {activePanel === "sync" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
@@ -1243,7 +1243,7 @@ export default function DashboardPage() {
                   onChange={(event) => setQuickStoreUrl(event.target.value)}
                   placeholder="https://www.amazon.in/stores/..."
                   required
-                  className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
+                  className="h-10 min-w-0 rounded-lg border border-slate-300/80 bg-slate-100/70 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-[#F8FAFC]"
                 />
                 <button
                   type="submit"
@@ -1256,7 +1256,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => void handleAuthorizeAmazon()}
                   disabled={authorizingAmazon}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-100"
                 >
                   1-Click Amazon Login
                 </button>
@@ -1277,7 +1277,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Unified WhatsApp & 8:00 AM Profit Digest */}
           {activePanel === "digest" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
@@ -1316,7 +1316,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: SKU COGS Manager */}
           {activePanel === "cogs" && (
-            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Unit Economics &amp; COGS
@@ -1337,7 +1337,7 @@ export default function DashboardPage() {
           )}
 
           {/* 1. Single Unified Top KPI Bar (Replaces 5 heavy boxes) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+          <section className="overflow-hidden rounded-2xl border border-slate-300/80 bg-[#F8FAFC] shadow-2xs">
             <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
               {metricCards.map(({ label, value, change, highlight }) => (
                 <div
@@ -1366,7 +1366,7 @@ export default function DashboardPage() {
           </section>
 
           {/* 2. Gross Sales vs Net Profit Trend */}
-          <section className="rounded-2xl border border-slate-200/90 bg-white p-1 shadow-2xs">
+          <section>
             <SalesProfitChart
               data={chartData}
               range={dateRange}
@@ -1415,7 +1415,7 @@ export default function DashboardPage() {
           {/* 4. Deduplicated AI Actionable Suggestions */}
           <section
             id="suggestions"
-            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs"
+            className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-6 shadow-2xs"
           >
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -1430,7 +1430,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => store && void analyzeStore(store)}
                 disabled={analyzing}
-                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100"
               >
                 <RefreshCw
                   className={`h-3.5 w-3.5 ${analyzing ? "animate-spin text-blue-600" : ""}`}
@@ -1470,7 +1470,7 @@ export default function DashboardPage() {
                           <h3 className="text-sm font-medium text-slate-900">
                             {item.title}
                           </h3>
-                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
                             {item.impact}
                           </span>
                         </div>

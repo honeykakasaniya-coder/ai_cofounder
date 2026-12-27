@@ -48,25 +48,25 @@
   --radius-4xl: calc(var(--radius) * 2.6);
 }
 
-/* Crisp Light-Grey & Cobalt Blue Executive Theme */
+/* Nordic Slate & Crisp Sapphire light theme */
 :root,
 .dark {
-  --background: #f4f6f9;
-  --foreground: #0f172a;
-  --card: #ffffff;
-  --card-foreground: #0f172a;
-  --popover: #ffffff;
-  --popover-foreground: #0f172a;
-  --primary: #2563eb;
+  --background: #EEF2F6;
+  --foreground: #0F172A;
+  --card: #F8FAFC;
+  --card-foreground: #0F172A;
+  --popover: #F8FAFC;
+  --popover-foreground: #0F172A;
+  --primary: #2563EB;
   --primary-foreground: #ffffff;
   --secondary: #eef2f6;
   --secondary-foreground: #1e293b;
   --muted: #f1f5f9;
-  --muted-foreground: #64748b;
+  --muted-foreground: #475569;
   --accent: #eff6ff;
   --accent-foreground: #1d4ed8;
   --destructive: #e11d48;
-  --border: #e2e8f0;
+  --border: #CBD5E1;
   --input: #cbd5e1;
   --ring: rgba(37, 99, 235, 0.25);
   --chart-1: #2563eb;
@@ -81,7 +81,7 @@
   --sidebar-primary-foreground: #ffffff;
   --sidebar-accent: #eff6ff;
   --sidebar-accent-foreground: #1d4ed8;
-  --sidebar-border: #e2e8f0;
+  --sidebar-border: #CBD5E1;
   --sidebar-ring: rgba(37, 99, 235, 0.25);
 }
 
