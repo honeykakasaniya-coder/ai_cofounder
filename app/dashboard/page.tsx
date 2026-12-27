@@ -14,11 +14,14 @@ import {
   ArrowRight,
   ArrowUpRight,
   BarChart3,
+  Bell,
   Check,
   ChevronDown,
   CircleHelp,
   LayoutDashboard,
+  Link2,
   LoaderCircle,
+  Plus,
   RefreshCw,
   Settings2,
   ShoppingBag,
@@ -36,8 +39,6 @@ import CogsUploadModal from "@/components/CogsUploadModal";
 import CogsManager, {
   type CogsFinancials,
 } from "@/components/CogsManager";
-import DigestAlertsCard from "@/components/DigestAlertsCard";
-import CompetitorAlertsCard from "@/components/CompetitorAlertsCard";
 import CreditUpgradeModal from "@/components/CreditUpgradeModal";
 import CreditConfirmationModal from "@/components/CreditConfirmationModal";
 import UpgradeModal from "@/components/UpgradeModal";
@@ -157,6 +158,11 @@ export default function DashboardPage() {
   const [storeSyncError, setStoreSyncError] = useState<string | null>(null);
   const [storeSyncNotice, setStoreSyncNotice] = useState<string | null>(null);
   const [storeSyncVersion, setStoreSyncVersion] = useState(0);
+
+  // Clean collapsible drawers to eliminate clutter
+  const [activePanel, setActivePanel] = useState<
+    "none" | "sync" | "cogs" | "digest"
+  >("none");
 
   const [suggestions, setSuggestions] = useState<Suggestion[]>([]);
   const [analyzing, setAnalyzing] = useState(false);
@@ -306,7 +312,7 @@ export default function DashboardPage() {
         const msg = getErrorMessage(error, "Could not analyze store.");
         if (msg.includes("429") || msg.toLowerCase().includes("quota")) {
           setAnalysisError(
-            "Gemini free-tier rate limit reached. Wait 60 seconds and click Refresh."
+            "Rate limit reached. Wait 60 seconds and click Refresh.",
           );
         } else {
           setAnalysisError(msg);
@@ -316,7 +322,7 @@ export default function DashboardPage() {
         setAnalyzing(false);
       }
     },
-    [requestAI]
+    [requestAI],
   );
 
   const triggerSilentSpApiSync = useCallback(async (storeId: string) => {
@@ -351,7 +357,7 @@ export default function DashboardPage() {
         }
       }
     } catch {
-      // Fail silently in background if SP-API sandbox is still pending approval
+      // Fail silently in background
     } finally {
       setAutoSyncing(false);
     }
@@ -478,6 +484,8 @@ export default function DashboardPage() {
             if (hasToken && Date.now() - lastSyncMs > sixHoursMs) {
               void triggerSilentSpApiSync(connectedStore.id);
             }
+          } else {
+            setActivePanel("sync");
           }
 
           if (!hasFetchedRef.current) {
@@ -538,9 +546,12 @@ export default function DashboardPage() {
       hasFetchedRef.current = false;
       void analyzeStore(nextStore);
     } catch (error) {
-      setStoreError(getErrorMessage(error, "Could not load the selected store."));
+      setStoreError(
+        getErrorMessage(error, "Could not load the selected store."),
+      );
     }
   }
+
   async function approveSuggestion(suggestion: Suggestion) {
     if (!store || applyingId) return;
     setApplyingId(suggestion.id);
@@ -635,31 +646,24 @@ export default function DashboardPage() {
     }
   }
 
-  function focusQuickStoreSync() {
-    quickStoreInputRef.current?.scrollIntoView({
-      behavior: "smooth",
-      block: "center",
-    });
-    quickStoreInputRef.current?.focus({ preventScroll: true });
-  }
-
   if (loadingStore) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#09090B] text-zinc-400">
-        <LoaderCircle className="mr-2 h-5 w-5 animate-spin" /> Loading command center...
+      <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] text-slate-500">
+        <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-blue-600" />
+        Loading command center...
       </main>
     );
   }
 
   if (storeError || !store || !subscription) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#09090B] px-6 text-zinc-400">
-        <section className="max-w-lg rounded-2xl border border-zinc-800 bg-[#111113] p-8 text-center">
-          <CircleHelp className="mx-auto h-8 w-8 text-zinc-400" />
-          <h1 className="mt-4 text-xl font-semibold text-white">
+      <main className="flex min-h-screen items-center justify-center bg-[#F4F6F9] px-6 text-slate-600">
+        <section className="max-w-lg rounded-2xl border border-slate-200 bg-white p-8 text-center shadow-sm">
+          <CircleHelp className="mx-auto h-8 w-8 text-blue-600" />
+          <h1 className="mt-4 text-xl font-semibold text-slate-900">
             Your store isn’t ready yet
           </h1>
-          <p className="mt-2 text-sm text-zinc-400">
+          <p className="mt-2 text-sm text-slate-500">
             {storeError ??
               (!subscription
                 ? "Your plan could not be loaded."
@@ -667,7 +671,7 @@ export default function DashboardPage() {
           </p>
           <Link
             href={!subscription ? "/#pricing" : "/onboarding"}
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-white px-4 text-sm font-semibold text-zinc-950"
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
           >
             {subscription ? "Connect your store" : "Choose a plan"}{" "}
             <ArrowRight className="h-4 w-4" />
@@ -677,19 +681,16 @@ export default function DashboardPage() {
     );
   }
 
-  const storeId = String(integration?.store_id || store.id);
-  const storeName = store.name;
   const storeCount = stores.length;
   const storeLimitReached = storeCount >= subscription.max_stores;
   const isStarterPlan = subscription.plan === "starter";
   const hasGrowthFeatures =
     subscription.plan === "growth" || subscription.plan === "scale";
-  const planBadgeText =
-    isStarterPlan
-      ? `STARTER PLAN • ${subscription.ai_messages_used}/${subscription.ai_messages_limit} AI CREDITS`
-      : subscription.status === "trialing" && trialDaysRemaining !== null
-        ? `${subscription.plan.toUpperCase()} TRIAL • ${trialDaysRemaining} DAYS LEFT`
-        : `${subscription.plan.toUpperCase()} PLAN`;
+  const planBadgeText = isStarterPlan
+    ? `Starter · ${subscription.ai_messages_used}/${subscription.ai_messages_limit} credits`
+    : subscription.status === "trialing" && trialDaysRemaining !== null
+      ? `${subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Trial · ${trialDaysRemaining}d left`
+      : `${subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Plan`;
   const hasAutoSyncToken = Boolean(integration?.refresh_token);
   const isLiveAmazon = !demoMode && Boolean(integration?.is_connected);
   const daysInRange = Number.parseInt(dateRange, 10);
@@ -779,16 +780,16 @@ export default function DashboardPage() {
     : sampleDataActive
       ? sampleGrossRevenue
       : isLiveAmazon
-      ? Number(integration?.gross_sales || 0)
-      : 0;
+        ? Number(integration?.gross_sales || 0)
+        : 0;
   const trueNetProfit = sampleDataActive
     ? sampleNetProfit
     : cogsFinancials
-    ? grossRevenue -
-      cogsFinancials.costOfGoods -
-      cogsFinancials.shippingCost -
-      cogsFinancials.adSpend
-    : null;
+      ? grossRevenue -
+        cogsFinancials.costOfGoods -
+        cogsFinancials.shippingCost -
+        cogsFinancials.adSpend
+      : null;
 
   const metricCards = [
     {
@@ -798,48 +799,48 @@ export default function DashboardPage() {
           ? `₹${sampleGrossRevenue.toLocaleString("en-IN")}`
           : demoMetrics.revenue
         : isLiveAmazon
-        ? `₹${Number(integration?.gross_sales || 0).toLocaleString()}`
-        : "—",
+          ? `₹${Number(integration?.gross_sales || 0).toLocaleString()}`
+          : "—",
       change: usesSampleMetrics
         ? "Sample data"
         : isLiveAmazon
           ? "Last 7 days"
           : "Awaiting data",
-      icon: BarChart3,
+      highlight: false,
     },
     {
       label: "Orders",
       value: usesSampleMetrics
         ? demoMetrics.orders
         : isLiveAmazon
-        ? String(integration?.orders_count ?? 0)
-        : "—",
+          ? String(integration?.orders_count ?? 0)
+          : "—",
       change: usesSampleMetrics
         ? "Sample data"
         : isLiveAmazon
           ? "Last 7 days"
           : "Awaiting data",
-      icon: ShoppingBag,
+      highlight: false,
     },
     {
       label: "Conversion rate",
       value: usesSampleMetrics
         ? demoMetrics.conversion
         : isLiveAmazon && integration?.conversion_rate
-        ? `${integration.conversion_rate}%`
-        : "—",
+          ? `${integration.conversion_rate}%`
+          : "—",
       change: usesSampleMetrics ? "Sample data" : "From report",
-      icon: TrendingUp,
+      highlight: false,
     },
     {
       label: "Marketing ROAS",
       value: usesSampleMetrics
         ? demoMetrics.roas
         : isLiveAmazon && integration?.marketing_roas
-        ? `${integration.marketing_roas}×`
-        : "—",
+          ? `${integration.marketing_roas}×`
+          : "—",
       change: usesSampleMetrics ? "Sample data" : "From report",
-      icon: ArrowUpRight,
+      highlight: false,
     },
     {
       label: "True Net Profit",
@@ -847,15 +848,15 @@ export default function DashboardPage() {
         ? `₹${sampleNetProfit.toLocaleString("en-IN")}`
         : demoMode
           ? "₹6,215"
-        : isLiveAmazon
-          ? trueNetProfit === null
-            ? "Loading…"
-            : `₹${trueNetProfit.toLocaleString("en-IN", {
-                maximumFractionDigits: 2,
-              })}`
-          : "—",
-      change: "Gross sales − COGS − shipping − ad spend",
-      icon: TrendingUp,
+          : isLiveAmazon
+            ? trueNetProfit === null
+              ? "—"
+              : `₹${trueNetProfit.toLocaleString("en-IN", {
+                  maximumFractionDigits: 2,
+                })}`
+            : "—",
+      change: "After COGS, shipping & ads",
+      highlight: true,
     },
   ];
 
@@ -878,13 +879,21 @@ export default function DashboardPage() {
         if (!isRecord(point)) return [];
         const date = String(point.date || point.day || point.period || "");
         if (!date) return [];
-        return [{
-          date,
-          grossSales: Number(
-            point.grossSales ?? point.gross_sales ?? point.sales ?? point.revenue ?? 0
-          ),
-          netProfit: Number(point.netProfit ?? point.net_profit ?? point.profit ?? 0),
-        }];
+        return [
+          {
+            date,
+            grossSales: Number(
+              point.grossSales ??
+                point.gross_sales ??
+                point.sales ??
+                point.revenue ??
+                0,
+            ),
+            netProfit: Number(
+              point.netProfit ?? point.net_profit ?? point.profit ?? 0,
+            ),
+          },
+        ];
       })
       .sort((a, b) => a.date.localeCompare(b.date))
       .slice(-daysInRange);
@@ -896,7 +905,11 @@ export default function DashboardPage() {
       : Number(integration?.gross_sales || 0);
     const totalProfit = demoMode
       ? 6215
-      : Number(integration?.net_profit || integration?.total_net_profit || totalSales * 0.2);
+      : Number(
+          integration?.net_profit ||
+            integration?.total_net_profit ||
+            totalSales * 0.2,
+        );
     const now = new Date();
     chartData = Array.from({ length: daysInRange }, (_, index) => {
       const date = new Date(now);
@@ -933,31 +946,41 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#09090B] text-zinc-300">
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-64 flex-col border-r border-zinc-800/80 bg-[#0C0C0E] px-5 py-6 lg:flex">
-        <Link href="/" className="text-lg font-bold tracking-tight text-white">
-          NetBrief
-        </Link>
-        <div className="relative mt-8">
+    <div className="min-h-screen bg-[#F4F6F9] text-slate-700">
+      {/* Crisp Light-Grey Sidebar */}
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-200/80 bg-[#F8FAFC] px-4 py-6 lg:flex">
+        <div className="flex items-center gap-2 px-2">
+          <div className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+          <Link
+            href="/"
+            className="text-base font-bold tracking-tight text-slate-900"
+          >
+            NetBrief
+          </Link>
+        </div>
+
+        <div className="relative mt-7">
           <button
             type="button"
             aria-expanded={isStoreMenuOpen}
             onClick={() => setIsStoreMenuOpen((open) => !open)}
-            className="flex w-full items-center gap-3 rounded-xl border border-zinc-800 bg-[#111113] p-3 text-left"
+            className="flex w-full items-center gap-3 rounded-xl border border-slate-200/90 bg-white p-3 text-left shadow-2xs transition hover:border-blue-300"
           >
-            <ShoppingBag className="h-4 w-4 shrink-0 text-violet-300" />
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+              <ShoppingBag className="h-4 w-4" />
+            </div>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-medium text-white">
+              <span className="block truncate text-sm font-semibold text-slate-900">
                 {store.name}
               </span>
-              <span className="block text-xs text-zinc-500">
-                {store.platform} · {storeCount}/{subscription.max_stores} stores
+              <span className="block text-xs text-slate-500">
+                {store.platform} · {storeCount}/{subscription.max_stores}
               </span>
             </span>
-            <ChevronDown className="h-4 w-4 shrink-0 text-zinc-500" />
+            <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
           {isStoreMenuOpen && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-zinc-800 bg-zinc-950 p-1 shadow-xl">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-slate-200 bg-white p-1.5 shadow-lg">
               {stores.map((availableStore) => (
                 <button
                   key={availableStore.id}
@@ -965,14 +988,12 @@ export default function DashboardPage() {
                   onClick={() => void handleSelectStore(availableStore)}
                   className={`w-full rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                     availableStore.id === store.id
-                      ? "bg-zinc-800 text-white"
-                      : "text-zinc-300 hover:bg-zinc-900"
+                      ? "bg-blue-50 font-semibold text-blue-700"
+                      : "text-slate-600 hover:bg-slate-50"
                   }`}
                 >
-                  <span className="block truncate font-medium">
-                    {availableStore.name}
-                  </span>
-                  <span className="mt-0.5 block text-zinc-500">
+                  <span className="block truncate">{availableStore.name}</span>
+                  <span className="mt-0.5 block text-[11px] text-slate-400">
                     {availableStore.platform}
                   </span>
                 </button>
@@ -980,44 +1001,48 @@ export default function DashboardPage() {
             </div>
           )}
         </div>
-        <nav className="mt-8 space-y-1">
+
+        <nav className="mt-7 space-y-1">
           <a
             href="#overview"
-            className="flex items-center gap-3 rounded-lg bg-zinc-800/70 px-3 py-2.5 text-sm font-medium text-white"
+            className="flex items-center gap-3 rounded-lg bg-blue-50/90 px-3 py-2.5 text-sm font-medium text-blue-700"
           >
             <LayoutDashboard className="h-4 w-4" /> Overview
           </a>
           <a
             href="#diagnostics"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <BarChart3 className="h-4 w-4" /> 6-in-1 Diagnostics
           </a>
           <a
             href="#suggestions"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-zinc-400 hover:bg-zinc-900 hover:text-white"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
           >
-            <Sparkles className="h-4 w-4" /> AI suggestions
+            <Sparkles className="h-4 w-4" /> AI Suggestions
           </a>
         </nav>
-        <div className="mt-auto">
+
+        <div className="mt-auto space-y-2 border-t border-slate-200/80 pt-4">
           <Link
             href="/onboarding"
-            className="inline-flex items-center gap-1.5 text-xs text-zinc-400 hover:text-white"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
           >
             <Settings2 className="h-3.5 w-3.5" /> Store settings
           </Link>
         </div>
       </aside>
 
-      <div className="lg:pl-64">
-        <header className="sticky top-0 z-10 border-b border-zinc-800/80 bg-[#09090B]/90 backdrop-blur-md">
-          <div className="mx-auto flex min-h-16 max-w-[1440px] flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
-            <div className="flex flex-wrap items-center gap-2">
-              <p className="text-sm font-semibold text-white">
-                NetBrief Command Center
+      {/* Main Content Area */}
+      <div className="lg:pl-60">
+        {/* Clean Top Header with Quick Drawer Toggles */}
+        <header className="sticky top-0 z-10 border-b border-slate-200/80 bg-white/85 backdrop-blur-md">
+          <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
+            <div className="flex flex-wrap items-center gap-2.5">
+              <p className="text-sm font-semibold text-slate-900">
+                Command Center
               </p>
-              <span className="rounded-full border border-indigo-500/30 bg-indigo-500/10 px-2.5 py-1 text-[10px] font-semibold tracking-wide text-indigo-200">
+              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
                 {planBadgeText}
               </span>
               {subscription?.plan !== "scale" && (
@@ -1028,106 +1053,140 @@ export default function DashboardPage() {
                       subscription?.plan === "growth" ? "scale" : "growth",
                     )
                   }
-                  className="text-xs font-medium text-zinc-400 underline decoration-zinc-600 underline-offset-4 hover:text-white"
+                  className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
                 >
                   Upgrade
                 </button>
               )}
             </div>
+
+            {/* Compact Action Toolbar (Replaces heavy stacked setup cards) */}
             <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={() =>
+                  setActivePanel((p) => (p === "sync" ? "none" : "sync"))
+                }
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+                  activePanel === "sync"
+                    ? "border-blue-600 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <Link2 className="h-3.5 w-3.5 text-blue-600" />
+                {integration?.sync_mode === "public_preview" || isLiveAmazon
+                  ? "Store Linked"
+                  : "Link Store"}
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setActivePanel((p) => (p === "digest" ? "none" : "digest"))
+                }
+                className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
+                  activePanel === "digest"
+                    ? "border-blue-600 bg-blue-50 text-blue-700"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
+                }`}
+              >
+                <Bell className="h-3.5 w-3.5 text-blue-600" />
+                8:00 AM Digest
+              </button>
+
+              <button
+                type="button"
+                onClick={() =>
+                  setActivePanel((p) => (p === "cogs" ? "none" : "cogs"))
+                }
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-700"
+              >
+                <Plus className="h-3.5 w-3.5" />
+                SKU COGS
+              </button>
+
               {hasAutoSyncToken && (
                 <button
                   type="button"
                   onClick={() => void triggerSilentSpApiSync(store.id)}
                   disabled={autoSyncing}
-                  className="inline-flex h-9 items-center gap-1.5 rounded-lg border border-emerald-500/30 bg-emerald-500/10 px-3 text-xs font-medium text-emerald-300 hover:bg-emerald-500/20"
+                  title="Sync Amazon SP-API"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-slate-200 bg-white text-slate-600 hover:bg-slate-50"
                 >
                   <RefreshCw
-                    className={`h-3.5 w-3.5 ${autoSyncing ? "animate-spin" : ""}`}
+                    className={`h-3.5 w-3.5 ${autoSyncing ? "animate-spin text-blue-600" : ""}`}
                   />
-                  {autoSyncing ? "Syncing Amazon..." : "Sync Amazon Now"}
                 </button>
               )}
-              {storeLimitReached ? (
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="text-[11px] text-amber-300">
-                    Upgrade plan to connect more stores
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() =>
-                      setUpgradePlan(
-                        subscription.plan === "growth" ? "scale" : "growth",
-                      )
-                    }
-                    className="rounded-lg border border-amber-500/30 px-2.5 py-1.5 text-[11px] font-medium text-amber-200 hover:bg-amber-500/10"
-                  >
-                    Upgrade
-                  </button>
-                </div>
-              ) : (
+
+              {!storeLimitReached && (
                 <Link
                   href="/onboarding?addStore=1"
-                  className="inline-flex h-9 items-center rounded-lg border border-indigo-500/30 bg-indigo-500/10 px-3 text-xs font-medium text-indigo-200 hover:bg-indigo-500/20"
+                  className="inline-flex h-9 items-center rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
                 >
-                  Add store · {storeCount}/{subscription.max_stores}
+                  + Store ({storeCount}/{subscription.max_stores})
                 </Link>
               )}
-              <Link
-                href="/onboarding"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-zinc-800 px-3 text-xs text-zinc-300 hover:bg-zinc-900"
-              >
-                <Settings2 className="h-3.5 w-3.5" /> Store settings
-              </Link>
             </div>
           </div>
         </header>
 
         <main
           id="overview"
-          className="mx-auto max-w-[1440px] space-y-8 px-5 py-8 sm:px-8"
+          className="mx-auto max-w-6xl space-y-8 px-5 py-8 sm:px-8"
         >
+          {/* Title Row */}
+          <div className="flex flex-wrap items-end justify-between gap-4">
+            <div>
+              <h1 className="text-2xl font-semibold tracking-tight text-slate-900">
+                Good to see you. Let’s grow {store.name}.
+              </h1>
+              <p className="mt-1 text-sm text-slate-500">
+                Track net margin, wasted ad spend, and inventory risks in one calm view.
+              </p>
+            </div>
+          </div>
+
+          {/* Subtle Authorization Prompt if in Preview Mode */}
           {integration?.sync_mode === "public_preview" && (
-            <section className="flex flex-col gap-4 rounded-2xl border border-emerald-500/20 bg-emerald-500/[0.05] p-5 sm:flex-row sm:items-center sm:justify-between">
-              <p className="max-w-3xl text-sm leading-6 text-zinc-200">
-                Storefront connected! Click here to authorize read-only Seller
-                Central access (10 sec) to unlock live Orders, FBA Fees &amp; True
-                Net Profit automatically.
+            <section className="flex flex-col gap-3 rounded-2xl border border-blue-200 bg-blue-50/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+              <p className="text-sm text-slate-700">
+                <span className="font-semibold text-blue-900">
+                  Storefront connected.
+                </span>{" "}
+                Authorize read-only Seller Central access to unlock live Orders,
+                FBA Fees &amp; True Net Profit.
               </p>
               <button
                 type="button"
                 onClick={() => void handleAuthorizeAmazon()}
                 disabled={authorizingAmazon}
-                className="inline-flex h-10 shrink-0 items-center justify-center gap-2 rounded-lg bg-emerald-300 px-4 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-200 disabled:cursor-not-allowed disabled:opacity-70"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-70"
               >
                 {authorizingAmazon ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
+                  <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
                 ) : (
-                  <ArrowRight className="h-4 w-4" />
+                  <ArrowRight className="h-3.5 w-3.5" />
                 )}
                 {authorizingAmazon ? "Opening Amazon..." : "Authorize Amazon"}
               </button>
-              {authorizationError && (
-                <p role="alert" className="w-full text-xs text-red-300">
-                  {authorizationError}
-                </p>
-              )}
             </section>
           )}
 
+          {/* Sample Data Onboarding Banner */}
           {emptyStoreSampleEligible && !sampleBannerDismissed && (
-            <section className="flex flex-col gap-4 rounded-2xl border border-indigo-500/25 bg-indigo-500/[0.07] p-5 sm:flex-row sm:items-center sm:justify-between">
-              <div className="flex items-start gap-3">
-                <Sparkles className="mt-0.5 h-5 w-5 shrink-0 text-indigo-300" />
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+              <div className="flex items-center gap-3">
+                <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+                  <Sparkles className="h-4 w-4" />
+                </div>
                 <div>
-                  <p className="text-sm font-medium text-white">
-                    New store connected? Explore your Command Center with
-                    sample store data while you prepare your CSVs
+                  <p className="text-sm font-medium text-slate-900">
+                    New store connected? Preview your dashboard with sample data.
                   </p>
                   {sampleDataActive && (
-                    <p className="mt-1 text-xs text-indigo-200/80">
-                      Sample data is active and will be replaced when you import
-                      a CSV.
+                    <p className="text-xs text-blue-600">
+                      Sample data is active and will clear automatically when you import a CSV.
                     </p>
                   )}
                 </div>
@@ -1137,15 +1196,15 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => setSampleDataActive(true)}
                   disabled={sampleDataActive}
-                  className="inline-flex h-9 items-center justify-center rounded-lg bg-indigo-400 px-3.5 text-xs font-semibold text-zinc-950 transition hover:bg-indigo-300 disabled:cursor-default disabled:bg-indigo-400/70"
+                  className="inline-flex h-8 items-center justify-center rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
                 >
-                  {sampleDataActive ? "Sample Data Loaded" : "Load Sample Data"}
+                  {sampleDataActive ? "Sample Loaded" : "Load Sample Data"}
                 </button>
                 <button
                   type="button"
                   onClick={() => setSampleBannerDismissed(true)}
                   aria-label="Dismiss sample data banner"
-                  className="inline-flex h-9 w-9 items-center justify-center rounded-lg text-zinc-400 transition hover:bg-white/5 hover:text-white"
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-100 hover:text-slate-700"
                 >
                   <X className="h-4 w-4" />
                 </button>
@@ -1153,171 +1212,169 @@ export default function DashboardPage() {
             </section>
           )}
 
-          <section>
-            <h1 className="text-2xl font-semibold text-white sm:text-3xl">
-              Good to see you. Let’s grow {store.name}.
-            </h1>
-            <p className="mt-1 text-sm text-zinc-500">
-              Click any diagnostic card below to inspect SKU profit leaks, wasted ad spend, stockout risks, and return defects.
-            </p>
-          </section>
-
-          <section
-            aria-labelledby="quick-store-sync-title"
-            className="rounded-2xl border border-zinc-800 bg-gradient-to-br from-[#151719] to-[#101113] p-5 shadow-lg shadow-black/10 sm:p-6"
-          >
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <h2
-                  id="quick-store-sync-title"
-                  className="text-base font-semibold text-white sm:text-lg"
-                >
-                  Quick Store Sync — Paste Your Amazon Store Link
-                </h2>
-                <p className="mt-1 text-xs leading-5 text-zinc-400">
-                  Link a public storefront for an instant catalog preview. Authorize Amazon for private sales and fee data.
-                </p>
-              </div>
-              {integration?.sync_mode === "public_preview" && (
-                <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/25 bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300">
-                  <Check className="h-3.5 w-3.5" />
-                  Storefront linked
-                </span>
-              )}
-            </div>
-
-            <form
-              onSubmit={(event) => void handleQuickStoreSync(event)}
-              className="mt-5 grid gap-3 xl:grid-cols-[minmax(0,1fr)_auto_auto]"
-            >
-              <label className="sr-only" htmlFor="quick-amazon-store-url">
-                Amazon storefront or product link
-              </label>
-              <input
-                ref={quickStoreInputRef}
-                id="quick-amazon-store-url"
-                type="url"
-                value={quickStoreUrl}
-                onChange={(event) => setQuickStoreUrl(event.target.value)}
-                placeholder="Paste your Amazon storefront or product link (e.g., https://amazon.in...)"
-                required
-                className="h-11 min-w-0 rounded-xl border border-zinc-700 bg-zinc-950/80 px-3.5 text-sm text-white outline-none transition placeholder:text-zinc-600 focus:border-emerald-500/60 focus:ring-2 focus:ring-emerald-500/15"
-              />
-              <button
-                type="submit"
-                disabled={savingStoreUrl || !quickStoreUrl.trim()}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl bg-emerald-400 px-5 text-sm font-semibold text-zinc-950 transition hover:bg-emerald-300 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {savingStoreUrl ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : null}
-                {savingStoreUrl ? "Syncing..." : "Sync Store Link →"}
-              </button>
-              <button
-                type="button"
-                onClick={() => void handleAuthorizeAmazon()}
-                disabled={authorizingAmazon}
-                className="inline-flex h-11 items-center justify-center gap-2 rounded-xl border border-zinc-700 bg-zinc-900/80 px-4 text-xs font-medium text-zinc-200 transition hover:border-emerald-500/40 hover:bg-zinc-800 disabled:cursor-not-allowed disabled:opacity-60"
-              >
-                {authorizingAmazon ? (
-                  <LoaderCircle className="h-4 w-4 animate-spin" />
-                ) : (
-                  <ArrowRight className="h-4 w-4 text-emerald-300" />
-                )}
-                Authorize Live Sales &amp; Fees (1-Click Amazon Login)
-              </button>
-              {(storeSyncError || storeSyncNotice || authorizationError) && (
-                <p
-                  role={storeSyncError || authorizationError ? "alert" : "status"}
-                  className={`text-xs xl:col-span-3 ${
-                    storeSyncError || authorizationError
-                      ? "text-rose-300"
-                      : "text-emerald-300"
-                  }`}
-                >
-                  {storeSyncError || authorizationError || storeSyncNotice}
-                </p>
-              )}
-            </form>
-          </section>
-
-          <section
-            aria-label="WhatsApp plan features"
-            className="grid gap-3 md:grid-cols-2"
-          >
-            {[
-              {
-                name: "WhatsApp Store Alerts",
-                detail: "Plan access for store alerts and daily brief sync.",
-              },
-              {
-                name: "WhatsApp Chat",
-                detail: "Plan access for chatting with your NetBrief operator.",
-              },
-            ].map((feature) => (
-              <article
-                key={feature.name}
-                className="flex items-center justify-between gap-4 rounded-xl border border-zinc-800 bg-[#111113] p-4"
-              >
+          {/* Collapsible Panel: Store Link Sync */}
+          {activePanel === "sync" && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="flex items-center justify-between">
                 <div>
-                  <h2 className="text-sm font-medium text-white">
-                    {feature.name}
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    Quick Store Sync — Amazon Store Link
                   </h2>
-                  <p className="mt-1 text-xs text-zinc-500">{feature.detail}</p>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Paste a public storefront link for instant catalog preview, or authorize live Seller Central data.
+                  </p>
                 </div>
-                {hasGrowthFeatures ? (
-                  <span className="shrink-0 rounded-full bg-emerald-500/10 px-2.5 py-1 text-[10px] font-semibold text-emerald-300">
-                    Included
-                  </span>
-                ) : (
+                <button
+                  type="button"
+                  onClick={() => setActivePanel("none")}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <form
+                onSubmit={(event) => void handleQuickStoreSync(event)}
+                className="mt-4 grid gap-2.5 lg:grid-cols-[minmax(0,1fr)_auto_auto]"
+              >
+                <input
+                  ref={quickStoreInputRef}
+                  type="url"
+                  value={quickStoreUrl}
+                  onChange={(event) => setQuickStoreUrl(event.target.value)}
+                  placeholder="https://www.amazon.in/stores/..."
+                  required
+                  className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50/70 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-white"
+                />
+                <button
+                  type="submit"
+                  disabled={savingStoreUrl || !quickStoreUrl.trim()}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                >
+                  {savingStoreUrl ? "Syncing..." : "Sync Store Link"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void handleAuthorizeAmazon()}
+                  disabled={authorizingAmazon}
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50"
+                >
+                  1-Click Amazon Login
+                </button>
+                {(storeSyncError || storeSyncNotice || authorizationError) && (
+                  <p
+                    className={`text-xs lg:col-span-3 ${
+                      storeSyncError || authorizationError
+                        ? "text-rose-600"
+                        : "text-blue-600"
+                    }`}
+                  >
+                    {storeSyncError || authorizationError || storeSyncNotice}
+                  </p>
+                )}
+              </form>
+            </section>
+          )}
+
+          {/* Collapsible Panel: Unified WhatsApp & 8:00 AM Profit Digest */}
+          {activePanel === "digest" && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-4 flex items-center justify-between">
+                <div>
+                  <h2 className="text-sm font-semibold text-slate-900">
+                    WhatsApp Alerts &amp; 8:00 AM Daily Profit Digest
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-500">
+                    Configure morning briefings and real-time Buy Box alerts.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel("none")}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              {hasGrowthFeatures ? (
+                <DigestSetupCard />
+              ) : (
+                <div className="flex items-center justify-between rounded-xl bg-slate-50 p-4">
+                  <p className="text-xs text-slate-600">
+                    WhatsApp daily profit digests and instant alerts are included on the Growth plan.
+                  </p>
                   <button
                     type="button"
                     onClick={() => setUpgradePlan("growth")}
-                    className="shrink-0 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-[10px] font-semibold text-zinc-200 hover:border-zinc-500"
+                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
                   >
                     Upgrade to Growth
                   </button>
-                )}
-              </article>
-            ))}
-          </section>
-
-          {hasGrowthFeatures && <DigestSetupCard />}
-
-          <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
-            {metricCards.map(({ label, value, change, icon: Icon }) => (
-              <article
-                key={label}
-                className="rounded-2xl border border-zinc-800 bg-[#111113] p-5"
-              >
-                <div className="flex items-center justify-between">
-                  <p className="text-sm text-zinc-400">{label}</p>
-                  <Icon className="h-4 w-4 text-zinc-400" />
                 </div>
-                <p className="mt-4 text-2xl font-semibold text-white">{value}</p>
-                <p className="mt-2 flex items-center gap-1 text-xs text-zinc-500">
-                  {demoMode ? (
-                    <ArrowUpRight className="h-3.5 w-3.5 text-emerald-400" />
-                  ) : (
-                    <ArrowDownRight className="h-3.5 w-3.5" />
-                  )}
-                  {change}
-                </p>
-              </article>
-            ))}
+              )}
+            </section>
+          )}
+
+          {/* Collapsible Panel: SKU COGS Manager */}
+          {activePanel === "cogs" && (
+            <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-xs">
+              <div className="mb-3 flex items-center justify-between">
+                <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
+                  Unit Economics &amp; COGS
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActivePanel("none")}
+                  className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-100 hover:text-slate-700"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <CogsManager
+                key={storeSyncVersion}
+                onFinancialsChange={setCogsFinancials}
+              />
+            </section>
+          )}
+
+          {/* 1. Single Unified Top KPI Bar (Replaces 5 heavy boxes) */}
+          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-2xs">
+            <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
+              {metricCards.map(({ label, value, change, highlight }) => (
+                <div
+                  key={label}
+                  className="p-5 transition hover:bg-slate-50/70"
+                >
+                  <p className="text-xs font-medium text-slate-500">{label}</p>
+                  <p
+                    className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${
+                      highlight ? "text-blue-600" : "text-slate-900"
+                    }`}
+                  >
+                    {value}
+                  </p>
+                  <p className="mt-1.5 flex items-center gap-1 text-[11px] text-slate-400">
+                    {demoMode ? (
+                      <ArrowUpRight className="h-3 w-3 text-blue-600" />
+                    ) : (
+                      <ArrowDownRight className="h-3 w-3 text-slate-400" />
+                    )}
+                    {change}
+                  </p>
+                </div>
+              ))}
+            </div>
           </section>
 
-          <CogsManager
-            key={storeSyncVersion}
-            onFinancialsChange={setCogsFinancials}
-          />
+          {/* 2. Gross Sales vs Net Profit Trend */}
+          <section className="rounded-2xl border border-slate-200/90 bg-white p-1 shadow-2xs">
+            <SalesProfitChart
+              data={chartData}
+              range={dateRange}
+              onRangeChange={setDateRange}
+            />
+          </section>
 
-          <SalesProfitChart
-            data={chartData}
-            range={dateRange}
-            onRangeChange={setDateRange}
-          />
-
+          {/* 3. 6-in-1 Amazon Profit & Risk Diagnostics */}
           <div id="diagnostics">
             <AmazonDiagnosticsPanel
               storeId={String(integration?.store_id || store.id)}
@@ -1355,152 +1412,95 @@ export default function DashboardPage() {
             />
           </div>
 
-          <section id="suggestions">
-            <article className="rounded-2xl border border-zinc-800 bg-[#111113] p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <div>
-                  <h2 className="text-base font-semibold text-white">
-                    AI actionable suggestions
-                  </h2>
-                  <p className="mt-1 text-xs text-zinc-500">
-                    Ranked by money saved and operational risk prevented.
-                  </p>
-                </div>
-                <button
-                  type="button"
-                  onClick={() => store && void analyzeStore(store)}
-                  disabled={analyzing}
-                  className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-zinc-800 px-3 text-xs text-zinc-300 hover:bg-zinc-900"
-                >
-                  <RefreshCw
-                    className={`h-3.5 w-3.5 ${analyzing ? "animate-spin" : ""}`}
-                  />
-                  {analyzing ? "Analyzing..." : "Refresh"}
-                </button>
+          {/* 4. Deduplicated AI Actionable Suggestions */}
+          <section
+            id="suggestions"
+            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-2xs"
+          >
+            <div className="mb-4 flex items-center justify-between">
+              <div>
+                <h2 className="text-base font-semibold text-slate-900">
+                  AI Actionable Suggestions
+                </h2>
+                <p className="mt-0.5 text-xs text-slate-500">
+                  Ranked by money saved and operational risk prevented.
+                </p>
               </div>
+              <button
+                type="button"
+                onClick={() => store && void analyzeStore(store)}
+                disabled={analyzing}
+                className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-600 hover:bg-slate-50"
+              >
+                <RefreshCw
+                  className={`h-3.5 w-3.5 ${analyzing ? "animate-spin text-blue-600" : ""}`}
+                />
+                {analyzing ? "Analyzing..." : "Refresh"}
+              </button>
+            </div>
 
-              {analysisError && (
-                <p className="mb-3 rounded-lg bg-rose-950/40 p-3 text-xs text-rose-300">
-                  {analysisError}
-                </p>
-              )}
-              {applyError && (
-                <p className="mb-3 rounded-lg bg-rose-950/40 p-3 text-xs text-rose-300">
-                  {applyError}
-                </p>
-              )}
+            {analysisError && (
+              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+                {analysisError}
+              </p>
+            )}
+            {applyError && (
+              <p className="mb-3 rounded-lg bg-rose-50 p-3 text-xs text-rose-700">
+                {applyError}
+              </p>
+            )}
 
-              <div className="grid gap-3 md:grid-cols-2">
-                <div className="rounded-xl border border-emerald-500/20 bg-emerald-500/[0.04] p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-white">
-                      Connect Store Integration
-                    </h3>
-                    <span className="rounded-full bg-emerald-500/10 px-2.5 py-0.5 text-[11px] text-emerald-300">
-                      Quick setup
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">
-                    Paste your public Amazon store link to populate your catalog and Competitor Price Radar.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={focusQuickStoreSync}
-                    className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-emerald-400 px-3 text-xs font-semibold text-zinc-950 transition hover:bg-emerald-300"
-                  >
-                    Connect Store Integration
-                    <ArrowRight className="h-3.5 w-3.5" />
-                  </button>
-                </div>
-                <div className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4">
-                  <div className="flex items-start justify-between gap-2">
-                    <h3 className="text-sm font-medium text-white">
-                      Upload SKU COGS and Lead Times
-                    </h3>
-                    <span className="rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[11px] text-violet-300">
-                      High impact
-                    </span>
-                  </div>
-                  <p className="mt-2 text-xs leading-5 text-zinc-400">
-                    Add unit costs and replenishment lead times to unlock accurate net profit and stockout calculations.
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setIsCogsModalOpen(true)}
-                    className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-zinc-950"
-                  >
-                    Upload SKU COGS
-                  </button>
-                </div>
-                {suggestions.length === 0 ? (
-                  <p className="py-6 text-xs text-zinc-500">
-                    Import an Amazon report via Data Sources above to generate SKU-specific profit and ad recommendations.
-                  </p>
-                ) : (
-                  suggestions.map((item) => {
-                    const applied = appliedIds.includes(item.id);
-                    return (
-                      <div
-                        key={item.id}
-                        className="rounded-xl border border-zinc-800 bg-zinc-900/50 p-4"
-                      >
-                        <div className="flex items-start justify-between gap-2">
-                          <h3 className="text-sm font-medium text-white">
+            {suggestions.length === 0 ? (
+              <div className="rounded-xl border border-dashed border-slate-200 bg-slate-50/60 p-6 text-center">
+                <p className="text-xs text-slate-500">
+                  Import an Amazon report via Diagnostics above to generate SKU-specific profit and ad recommendations.
+                </p>
+              </div>
+            ) : (
+              <div className="divide-y divide-slate-100 rounded-xl border border-slate-200/80">
+                {suggestions.map((item) => {
+                  const applied = appliedIds.includes(item.id);
+                  return (
+                    <div
+                      key={item.id}
+                      className="flex flex-col justify-between gap-3 p-4 transition hover:bg-slate-50/70 sm:flex-row sm:items-center"
+                    >
+                      <div className="space-y-1">
+                        <div className="flex items-center gap-2">
+                          <h3 className="text-sm font-medium text-slate-900">
                             {item.title}
                           </h3>
-                          <span className="rounded-full bg-violet-500/10 px-2.5 py-0.5 text-[11px] text-violet-300">
+                          <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
                             {item.impact}
                           </span>
                         </div>
-                        <p className="mt-2 text-xs leading-5 text-zinc-400">
+                        <p className="text-xs leading-5 text-slate-500">
                           {item.detail}
                         </p>
-                        <button
-                          type="button"
-                          onClick={() => void approveSuggestion(item)}
-                          disabled={applied || applyingId === item.id}
-                          className="mt-3 inline-flex h-8 items-center gap-1.5 rounded-lg bg-white px-3 text-xs font-semibold text-zinc-950 disabled:opacity-60"
-                        >
-                          {applied ? (
-                            <>
-                              <Check className="h-3.5 w-3.5" /> Done
-                            </>
-                          ) : applyingId === item.id ? (
-                            "Applying..."
-                          ) : (
-                            <>
-                              Approve move
-                              <span className="rounded-full bg-zinc-200/15 px-1.5 py-0.5 text-[10px] font-medium text-zinc-500">
-                                3 credits
-                              </span>
-                            </>
-                          )}
-                        </button>
                       </div>
-                    );
-                  })
-                )}
+                      <button
+                        type="button"
+                        onClick={() => void approveSuggestion(item)}
+                        disabled={applied || applyingId === item.id}
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-400"
+                      >
+                        {applied
+                          ? "Applied"
+                          : applyingId === item.id
+                            ? "Applying..."
+                            : "Approve Move"}
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
-            </article>
+            )}
           </section>
-
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mt-6">
-            <DigestAlertsCard storeId={storeId} storeName={storeName} />
-            <CompetitorAlertsCard
-              key={storeSyncVersion}
-              storeId={storeId}
-              onTrackAsin={() => handleConsumeCredits(3, "Track ASIN")}
-            />
-          </div>
         </main>
       </div>
 
-      <CogsUploadModal
-        isOpen={isCogsModalOpen}
-        onClose={() => setIsCogsModalOpen(false)}
-        storeId={String(integration?.store_id || store.id)}
-        onSuccess={() => void analyzeStore(store)}
-      />
+      {/* Modals & Floating Operator Dock */}
+      
 
       <CreditUpgradeModal
         isOpen={creditModalOpen || showEmptyCreditLock}
@@ -1509,7 +1509,7 @@ export default function DashboardPage() {
         remainingCredits={
           creditModalOpen
             ? creditModalRemaining
-            : totalCreditsRemaining ?? 0
+            : (totalCreditsRemaining ?? 0)
         }
         onClose={() => {
           setCreditModalOpen(false);
@@ -1518,11 +1518,10 @@ export default function DashboardPage() {
           }
         }}
         onUpgrade={() =>
-          setUpgradePlan(
-            subscription?.plan === "growth" ? "scale" : "growth",
-          )
+          setUpgradePlan(subscription?.plan === "growth" ? "scale" : "growth")
         }
       />
+
       <UpgradeModal
         plan={upgradePlan}
         currency="INR"
@@ -1544,7 +1543,6 @@ export default function DashboardPage() {
         />
       )}
 
-      {/* Floating Bottom-Right Voice + Text NetBrief Dock */}
       <FloatingCofounderDock
         storeContext={store}
         aiMessagesUsed={subscription.ai_messages_used}
