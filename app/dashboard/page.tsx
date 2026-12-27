@@ -648,7 +648,7 @@ export default function DashboardPage() {
 
   if (loadingStore) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#EEF2F6] text-slate-500">
+      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] text-slate-500">
         <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-blue-600" />
         Loading command center...
       </main>
@@ -657,8 +657,8 @@ export default function DashboardPage() {
 
   if (storeError || !store || !subscription) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#EEF2F6] px-6 text-slate-600">
-        <section className="max-w-lg rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-8 text-center shadow-sm">
+      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] px-6 text-slate-600">
+        <section className="max-w-lg rounded-2xl border border-slate-200/90 bg-white p-8 text-center shadow-sm">
           <CircleHelp className="mx-auto h-8 w-8 text-blue-600" />
           <h1 className="mt-4 text-xl font-semibold text-slate-900">
             Your store isn’t ready yet
@@ -671,7 +671,7 @@ export default function DashboardPage() {
           </p>
           <Link
             href={!subscription ? "/#pricing" : "/onboarding"}
-            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-blue-600 px-4 text-sm font-semibold text-white hover:bg-blue-700"
+            className="mt-6 inline-flex h-10 items-center gap-2 rounded-xl bg-indigo-600 px-4 text-sm font-semibold text-white hover:bg-indigo-700"
           >
             {subscription ? "Connect your store" : "Choose a plan"}{" "}
             <ArrowRight className="h-4 w-4" />
@@ -946,14 +946,13 @@ export default function DashboardPage() {
   }
 
   return (
-    <div className="min-h-screen bg-[#EEF2F6] text-slate-700">
-      {/* Crisp Light-Grey Sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-300/80 bg-[#F8FAFC] px-4 py-6 lg:flex">
+    <div className="min-h-screen bg-[#F1F5F9] text-slate-700">
+      <aside className="fixed inset-y-0 left-0 z-20 hidden w-60 flex-col border-r border-slate-800 bg-[#0F172A] px-4 py-6 text-slate-200 lg:flex">
         <div className="flex items-center gap-2 px-2">
-          <div className="h-2.5 w-2.5 rounded-full bg-blue-600" />
+          <div className="h-2.5 w-2.5 rounded-full bg-indigo-500" />
           <Link
             href="/"
-            className="text-base font-bold tracking-tight text-slate-900"
+            className="text-base font-bold tracking-tight text-white"
           >
             NetBrief
           </Link>
@@ -964,23 +963,23 @@ export default function DashboardPage() {
             type="button"
             aria-expanded={isStoreMenuOpen}
             onClick={() => setIsStoreMenuOpen((open) => !open)}
-            className="flex w-full items-center gap-3 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-3 text-left shadow-2xs transition hover:border-blue-300"
+            className="flex w-full items-center gap-3 rounded-xl border border-slate-800 bg-slate-900/90 p-3 text-left text-white shadow-2xs transition hover:border-slate-700"
           >
-            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
+            <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-slate-800 text-indigo-300">
               <ShoppingBag className="h-4 w-4" />
             </div>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-sm font-semibold text-slate-900">
+              <span className="block truncate text-sm font-semibold text-white">
                 {store.name}
               </span>
-              <span className="block text-xs text-slate-500">
+              <span className="block text-xs text-slate-400">
                 {store.platform} · {storeCount}/{subscription.max_stores}
               </span>
             </span>
             <ChevronDown className="h-4 w-4 shrink-0 text-slate-400" />
           </button>
           {isStoreMenuOpen && (
-            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-slate-300/80 bg-[#F8FAFC] p-1.5 shadow-lg">
+            <div className="absolute left-0 right-0 top-full z-30 mt-2 rounded-xl border border-slate-800 bg-slate-900 p-1.5 shadow-lg">
               {stores.map((availableStore) => (
                 <button
                   key={availableStore.id}
@@ -988,12 +987,12 @@ export default function DashboardPage() {
                   onClick={() => void handleSelectStore(availableStore)}
                   className={`w-full rounded-lg px-3 py-2 text-left text-xs transition-colors ${
                     availableStore.id === store.id
-                      ? "bg-blue-50 font-semibold text-blue-700"
-                      : "text-slate-600 hover:bg-slate-50"
+                      ? "bg-indigo-600 font-semibold text-white"
+                      : "text-slate-400 hover:bg-slate-800/70 hover:text-white"
                   }`}
                 >
                   <span className="block truncate">{availableStore.name}</span>
-                  <span className="mt-0.5 block text-[11px] text-slate-400">
+                  <span className="mt-0.5 block text-[11px] text-slate-500">
                     {availableStore.platform}
                   </span>
                 </button>
@@ -1005,28 +1004,28 @@ export default function DashboardPage() {
         <nav className="mt-7 space-y-1">
           <a
             href="#overview"
-            className="flex items-center gap-3 rounded-lg bg-blue-50/90 px-3 py-2.5 text-sm font-medium text-blue-700"
+            className="flex items-center gap-3 rounded-lg bg-indigo-600 px-3 py-2.5 text-sm font-medium text-white"
           >
             <LayoutDashboard className="h-4 w-4" /> Overview
           </a>
           <a
             href="#diagnostics"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-slate-800/70 hover:text-white"
           >
             <BarChart3 className="h-4 w-4" /> 6-in-1 Diagnostics
           </a>
           <a
             href="#suggestions"
-            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-slate-400 transition hover:bg-slate-800/70 hover:text-white"
           >
             <Sparkles className="h-4 w-4" /> AI Suggestions
           </a>
         </nav>
 
-        <div className="mt-auto space-y-2 border-t border-slate-300/80 pt-4">
+        <div className="mt-auto space-y-2 border-t border-slate-800 pt-4">
           <Link
             href="/onboarding"
-            className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-500 transition hover:bg-slate-100 hover:text-slate-900"
+            className="flex items-center gap-2 rounded-lg px-3 py-2 text-xs font-medium text-slate-400 transition hover:bg-slate-800/70 hover:text-white"
           >
             <Settings2 className="h-3.5 w-3.5" /> Store settings
           </Link>
@@ -1036,13 +1035,13 @@ export default function DashboardPage() {
       {/* Main Content Area */}
       <div className="lg:pl-60">
         {/* Clean Top Header with Quick Drawer Toggles */}
-        <header className="sticky top-0 z-10 border-b border-slate-300/80 bg-[#F8FAFC] backdrop-blur-md">
+        <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur-md">
           <div className="mx-auto flex min-h-16 max-w-6xl flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8">
             <div className="flex flex-wrap items-center gap-2.5">
               <p className="text-sm font-semibold text-slate-900">
                 Command Center
               </p>
-              <span className="rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700">
+              <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-xs font-medium text-indigo-700">
                 {planBadgeText}
               </span>
               {subscription?.plan !== "scale" && (
@@ -1053,7 +1052,7 @@ export default function DashboardPage() {
                       subscription?.plan === "growth" ? "scale" : "growth",
                     )
                   }
-                  className="text-xs font-medium text-blue-600 hover:text-blue-700 hover:underline"
+                  className="text-xs font-medium text-indigo-600 hover:text-indigo-700 hover:underline"
                 >
                   Upgrade
                 </button>
@@ -1069,11 +1068,11 @@ export default function DashboardPage() {
                 }
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "sync"
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-300/80 bg-[#F8FAFC] text-slate-700 hover:bg-slate-100"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <Link2 className="h-3.5 w-3.5 text-blue-600" />
+                <Link2 className="h-3.5 w-3.5 text-indigo-600" />
                 {integration?.sync_mode === "public_preview" || isLiveAmazon
                   ? "Store Linked"
                   : "Link Store"}
@@ -1086,11 +1085,11 @@ export default function DashboardPage() {
                 }
                 className={`inline-flex h-9 items-center gap-1.5 rounded-lg border px-3 text-xs font-medium transition ${
                   activePanel === "digest"
-                    ? "border-blue-600 bg-blue-50 text-blue-700"
-                    : "border-slate-300/80 bg-[#F8FAFC] text-slate-700 hover:bg-slate-100"
+                    ? "border-indigo-600 bg-indigo-50 text-indigo-700"
+                    : "border-slate-200 bg-white text-slate-700 hover:bg-slate-50"
                 }`}
               >
-                <Bell className="h-3.5 w-3.5 text-blue-600" />
+                <Bell className="h-3.5 w-3.5 text-indigo-600" />
                 8:00 AM Digest
               </button>
 
@@ -1099,7 +1098,7 @@ export default function DashboardPage() {
                 onClick={() =>
                   setActivePanel((p) => (p === "cogs" ? "none" : "cogs"))
                 }
-                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-blue-700"
+                className="inline-flex h-9 items-center gap-1.5 rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white shadow-2xs transition hover:bg-indigo-700"
               >
                 <Plus className="h-3.5 w-3.5" />
                 SKU COGS
@@ -1161,7 +1160,7 @@ export default function DashboardPage() {
                 type="button"
                 onClick={() => void handleAuthorizeAmazon()}
                 disabled={authorizingAmazon}
-                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-70"
+                className="inline-flex h-9 shrink-0 items-center justify-center gap-2 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-70"
               >
                 {authorizingAmazon ? (
                   <LoaderCircle className="h-3.5 w-3.5 animate-spin" />
@@ -1175,7 +1174,7 @@ export default function DashboardPage() {
 
           {/* Sample Data Onboarding Banner */}
           {emptyStoreSampleEligible && !sampleBannerDismissed && (
-            <section className="flex flex-col gap-3 rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-4 shadow-2xs sm:flex-row sm:items-center sm:justify-between">
+            <section className="flex flex-col gap-3 rounded-2xl border border-slate-200/90 bg-white p-4 shadow-sm sm:flex-row sm:items-center sm:justify-between">
               <div className="flex items-center gap-3">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-blue-50 text-blue-600">
                   <Sparkles className="h-4 w-4" />
@@ -1196,7 +1195,7 @@ export default function DashboardPage() {
                   type="button"
                   onClick={() => setSampleDataActive(true)}
                   disabled={sampleDataActive}
-                  className="inline-flex h-8 items-center justify-center rounded-lg bg-blue-600 px-3 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex h-8 items-center justify-center rounded-lg bg-indigo-600 px-3 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                 >
                   {sampleDataActive ? "Sample Loaded" : "Load Sample Data"}
                 </button>
@@ -1214,7 +1213,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Store Link Sync */}
           {activePanel === "sync" && (
-            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
               <div className="flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
@@ -1243,12 +1242,12 @@ export default function DashboardPage() {
                   onChange={(event) => setQuickStoreUrl(event.target.value)}
                   placeholder="https://www.amazon.in/stores/..."
                   required
-                  className="h-10 min-w-0 rounded-lg border border-slate-300/80 bg-slate-100/70 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-blue-500 focus:bg-[#F8FAFC]"
+                  className="h-10 min-w-0 rounded-lg border border-slate-200 bg-slate-50 px-3.5 text-sm text-slate-900 outline-none transition placeholder:text-slate-400 focus:border-indigo-500 focus:bg-white"
                 />
                 <button
                   type="submit"
                   disabled={savingStoreUrl || !quickStoreUrl.trim()}
-                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-blue-600 px-4 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:opacity-60"
+                  className="inline-flex h-10 items-center justify-center gap-1.5 rounded-lg bg-indigo-600 px-4 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:opacity-60"
                 >
                   {savingStoreUrl ? "Syncing..." : "Sync Store Link"}
                 </button>
@@ -1277,7 +1276,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Unified WhatsApp & 8:00 AM Profit Digest */}
           {activePanel === "digest" && (
-            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900">
@@ -1305,7 +1304,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setUpgradePlan("growth")}
-                    className="rounded-lg bg-blue-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-blue-700"
+                    className="rounded-lg bg-indigo-600 px-3 py-1.5 text-xs font-semibold text-white hover:bg-indigo-700"
                   >
                     Upgrade to Growth
                   </button>
@@ -1316,7 +1315,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: SKU COGS Manager */}
           {activePanel === "cogs" && (
-            <section className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-5 shadow-xs">
+            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-sm">
               <div className="mb-3 flex items-center justify-between">
                 <span className="text-xs font-semibold uppercase tracking-wider text-slate-400">
                   Unit Economics &amp; COGS
@@ -1337,7 +1336,7 @@ export default function DashboardPage() {
           )}
 
           {/* 1. Single Unified Top KPI Bar (Replaces 5 heavy boxes) */}
-          <section className="overflow-hidden rounded-2xl border border-slate-300/80 bg-[#F8FAFC] shadow-2xs">
+          <section className="overflow-hidden rounded-2xl border border-slate-200/90 bg-white shadow-sm">
             <div className="grid grid-cols-2 divide-y divide-slate-100 sm:grid-cols-3 lg:grid-cols-5 lg:divide-x lg:divide-y-0">
               {metricCards.map(({ label, value, change, highlight }) => (
                 <div
@@ -1347,7 +1346,7 @@ export default function DashboardPage() {
                   <p className="text-xs font-medium text-slate-500">{label}</p>
                   <p
                     className={`mt-2 text-2xl font-semibold tracking-tight tabular-nums ${
-                      highlight ? "text-blue-600" : "text-slate-900"
+                      highlight ? "text-emerald-600" : "text-slate-900"
                     }`}
                   >
                     {value}
@@ -1415,7 +1414,7 @@ export default function DashboardPage() {
           {/* 4. Deduplicated AI Actionable Suggestions */}
           <section
             id="suggestions"
-            className="rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-6 shadow-2xs"
+            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-sm"
           >
             <div className="mb-4 flex items-center justify-between">
               <div>
@@ -1470,7 +1469,7 @@ export default function DashboardPage() {
                           <h3 className="text-sm font-medium text-slate-900">
                             {item.title}
                           </h3>
-                          <span className="rounded-full border border-blue-200 bg-blue-50 px-2.5 py-0.5 text-[11px] font-medium text-blue-700">
+                          <span className="rounded-full border border-indigo-200 bg-indigo-50 px-2.5 py-0.5 text-[11px] font-medium text-indigo-700">
                             {item.impact}
                           </span>
                         </div>
@@ -1482,7 +1481,7 @@ export default function DashboardPage() {
                         type="button"
                         onClick={() => void approveSuggestion(item)}
                         disabled={applied || applyingId === item.id}
-                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-blue-600 px-3.5 text-xs font-semibold text-white transition hover:bg-blue-700 disabled:bg-slate-100 disabled:text-slate-400"
+                        className="inline-flex h-8 shrink-0 items-center justify-center rounded-lg bg-indigo-600 px-3.5 text-xs font-semibold text-white transition hover:bg-indigo-700 disabled:bg-slate-100 disabled:text-slate-400"
                       >
                         {applied
                           ? "Applied"
