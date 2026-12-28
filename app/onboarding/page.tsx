@@ -494,19 +494,21 @@ export default function OnboardingPage() {
         .select("id, refresh_token")
         .eq("user_id", session.user.id)
         .eq("store_id", storeId)
-        .eq("platform", "amazon")
         .maybeSingle();
       if (integrationReadError) throw integrationReadError;
 
       if (integration) {
-        if (!integration.refresh_token) {
-          const { error } = await supabase
-            .from("store_integrations")
-            .update({ sync_mode: "public_preview" })
-            .eq("id", integration.id)
-            .eq("user_id", session.user.id);
-          if (error) throw error;
-        }
+        const { error } = await supabase
+          .from("store_integrations")
+          .update({
+            platform: "amazon",
+            ...(!integration.refresh_token
+              ? { sync_mode: "public_preview" }
+              : {}),
+          })
+          .eq("id", integration.id)
+          .eq("user_id", session.user.id);
+        if (error) throw error;
       } else {
         const { error } = await supabase.from("store_integrations").insert({
           user_id: session.user.id,
