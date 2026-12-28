@@ -48,19 +48,19 @@ export default function DashboardPreview() {
       aria-label="NetBrief dashboard preview"
       className="mx-auto max-w-5xl px-6 pb-24 sm:pb-28"
     >
-      <div className="overflow-hidden rounded-3xl border border-zinc-800 bg-[#101012] shadow-[0_32px_100px_-40px_rgba(16,185,129,0.28)]">
-        <div className="flex items-center justify-between border-b border-zinc-800/80 px-5 py-4 sm:px-7">
+      <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]">
+        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4 dark:border-white/[0.08] sm:px-7">
           <div className="flex items-center gap-3">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-500/10 text-emerald-400">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-blue-950/5 text-[#1E3A8A] dark:bg-blue-500/10 dark:text-blue-300">
               <BarChart3 aria-hidden="true" className="h-5 w-5" />
             </div>
             <div>
-              <p className="text-sm font-semibold text-white">Store overview</p>
-              <p className="mt-0.5 text-xs text-zinc-500">Today · All channels</p>
+              <p className="text-sm font-semibold text-slate-900 dark:text-slate-100">Store overview</p>
+              <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">Today · All channels</p>
             </div>
           </div>
-          <div className="inline-flex items-center gap-2 rounded-full border border-zinc-800 bg-zinc-900/70 px-3 py-1.5 text-xs text-zinc-300">
-            <span className="h-1.5 w-1.5 rounded-full bg-emerald-400" />
+          <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300">
+            <span className="h-1.5 w-1.5 rounded-full bg-[#1E3A8A] dark:bg-blue-400" />
             Demo store · Sample data
           </div>
         </div>
@@ -69,27 +69,27 @@ export default function DashboardPreview() {
           {metrics.map(({ label, value, change, icon: Icon, positive }) => (
             <article
               key={label}
-              className="rounded-2xl border border-zinc-800/90 bg-zinc-900/50 p-4"
+              className="rounded-2xl border border-slate-200/90 bg-white p-4 shadow-xs dark:border-white/[0.08] dark:bg-[#161920]"
             >
               <div className="flex items-center justify-between">
-                <p className="text-xs font-medium text-zinc-400">{label}</p>
+                <p className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</p>
                 <Icon
                   aria-hidden="true"
-                  className="h-4 w-4 text-zinc-500"
+                  className="h-4 w-4 text-slate-400 dark:text-slate-500"
                   strokeWidth={1.8}
                 />
               </div>
-              <p className="mt-4 text-2xl font-semibold tracking-tight text-white">
+              <p className={`mt-4 text-2xl font-semibold tracking-tight ${label === "Net Profit" ? "text-emerald-600 dark:text-emerald-400" : "text-slate-900 dark:text-slate-100"}`}>
                 {value}
               </p>
-              <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-emerald-400">
+              <p className="mt-2 inline-flex items-center gap-1 text-xs font-medium text-[#1E3A8A] dark:text-blue-300">
                 {positive ? (
                   <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" />
                 ) : (
                   <ArrowDownRight aria-hidden="true" className="h-3.5 w-3.5" />
                 )}
                 {change}
-                <span className="font-normal text-zinc-500">vs. last week</span>
+                <span className="font-normal text-slate-400 dark:text-slate-500">vs. last week</span>
               </p>
             </article>
           ))}
@@ -104,7 +104,7 @@ export default function DashboardPreview() {
               <p className="text-xs font-semibold uppercase tracking-[0.16em] text-amber-300">
                 AI action · Protect your profit
               </p>
-              <p className="mt-1.5 text-sm leading-6 text-zinc-200">
+              <p className="mt-1.5 text-sm leading-6 text-slate-700 dark:text-slate-200">
                 Alert: SKU #04 ad spend rose 35% today with 0 conversions. Pause
                 campaign to save{" "}
                 <LandingCurrencyAmount kind="alertSavings" />.
