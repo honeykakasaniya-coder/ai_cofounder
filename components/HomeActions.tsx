@@ -58,7 +58,7 @@ export function HomeHeaderActions() {
         type="button"
         onClick={() => void navigate("dashboard")}
         disabled={isChecking}
-        className="rounded-full px-4 py-2 text-sm font-medium text-zinc-300 transition-colors hover:text-white disabled:opacity-60"
+        className="rounded-full px-4 py-2 text-sm font-medium text-slate-600 transition-colors hover:text-slate-900 disabled:opacity-60 dark:text-slate-300 dark:hover:text-white"
       >
         Dashboard
       </button>
@@ -66,7 +66,7 @@ export function HomeHeaderActions() {
         type="button"
         onClick={() => void navigate("onboarding")}
         disabled={isChecking}
-        className="rounded-full bg-white px-4 py-2 text-sm font-semibold text-zinc-950 transition-colors hover:bg-zinc-200 disabled:opacity-60"
+        className="rounded-full bg-[#1E3A8A] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#172554] disabled:opacity-60 dark:bg-blue-600 dark:hover:bg-blue-500"
       >
         Get started
       </button>
