@@ -14,7 +14,6 @@ import {
   ArrowRight,
   ArrowUpRight,
   Bell,
-  Check,
   ChevronDown,
   CircleHelp,
   Link2,
@@ -26,7 +25,6 @@ import {
   Sparkles,
   Sun,
   Moon,
-  TrendingUp,
   X,
 } from "lucide-react";
 import {
@@ -35,7 +33,6 @@ import {
 } from "@/lib/supabase/client";
 import AmazonDiagnosticsPanel from "@/components/AmazonDiagnosticsPanel";
 import FloatingCofounderDock from "@/components/FloatingCofounderDock";
-import CogsUploadModal from "@/components/CogsUploadModal";
 import CogsManager, {
   type CogsFinancials,
 } from "@/components/CogsManager";
@@ -172,7 +169,6 @@ export default function DashboardPage() {
   const [applyError, setApplyError] = useState<string | null>(null);
 
   const [dockPrompt, setDockPrompt] = useState<string | null>(null);
-  const [isCogsModalOpen, setIsCogsModalOpen] = useState(false);
   const [creditModalOpen, setCreditModalOpen] = useState(false);
   const [creditModalAction, setCreditModalAction] = useState<string>();
   const [creditModalRemaining, setCreditModalRemaining] = useState<number>();
@@ -388,9 +384,13 @@ export default function DashboardPage() {
           data: { user },
           error: authError,
         } = await supabase.auth.getUser();
+        if (authError?.name === "AuthSessionMissingError") {
+          router.replace("/login");
+          return;
+        }
         if (authError) throw authError;
         if (!user) {
-          router.push("/onboarding");
+          router.replace("/login");
           return;
         }
 
@@ -664,9 +664,63 @@ export default function DashboardPage() {
 
   if (loadingStore) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] text-slate-500 dark:bg-[#121418] dark:text-slate-400">
-        <LoaderCircle className="mr-2 h-5 w-5 animate-spin text-[#1E3A8A] dark:text-blue-400" />
-        Loading command center...
+      <main
+        aria-busy="true"
+        aria-label="Loading command center"
+        className="min-h-screen bg-[#F1F5F9] dark:bg-[#121418]"
+      >
+        <span className="sr-only">Loading command center...</span>
+        <header className="h-16 border-b border-slate-200 bg-white/90 dark:border-white/[0.08] dark:bg-[#161920]/90">
+          <div className="mx-auto flex h-full max-w-6xl items-center justify-between px-6">
+            <div className="h-5 w-24 animate-pulse rounded bg-slate-200 dark:bg-white/[0.08]" />
+            <div className="h-9 w-36 animate-pulse rounded-lg bg-slate-100 dark:bg-white/[0.06]" />
+          </div>
+        </header>
+        <div className="mx-auto max-w-6xl space-y-6 px-6 py-8">
+          <div className="flex items-center justify-between gap-4">
+            <div className="space-y-2">
+              <div className="h-7 w-48 animate-pulse rounded bg-slate-200 dark:bg-white/[0.08]" />
+              <div className="h-4 w-64 animate-pulse rounded bg-slate-100 dark:bg-white/[0.06]" />
+            </div>
+            <div className="hidden h-9 w-32 animate-pulse rounded-lg bg-slate-100 dark:bg-white/[0.06] sm:block" />
+          </div>
+          <section
+            aria-label="Dashboard metrics loading"
+            className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4"
+          >
+            {Array.from({ length: 4 }, (_, index) => (
+              <div
+                key={index}
+                className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#1A1D24]"
+              >
+                <div className="h-4 w-24 animate-pulse rounded bg-slate-100 dark:bg-white/[0.06]" />
+                <div className="mt-5 h-8 w-32 animate-pulse rounded bg-slate-200 dark:bg-white/[0.08]" />
+                <div className="mt-3 h-3 w-20 animate-pulse rounded bg-slate-100 dark:bg-white/[0.06]" />
+              </div>
+            ))}
+          </section>
+          <section
+            aria-label="Dashboard diagnostics loading"
+            className="grid gap-4 lg:grid-cols-2"
+          >
+            {[0, 1].map((panel) => (
+              <div
+                key={panel}
+                className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#1A1D24]"
+              >
+                <div className="h-5 w-48 animate-pulse rounded bg-slate-200 dark:bg-white/[0.08]" />
+                <div className="mt-5 space-y-3">
+                  {[0, 1, 2].map((row) => (
+                    <div
+                      key={row}
+                      className="h-12 animate-pulse rounded-xl bg-slate-100 dark:bg-white/[0.06]"
+                    />
+                  ))}
+                </div>
+              </div>
+            ))}
+          </section>
+        </div>
       </main>
     );
   }

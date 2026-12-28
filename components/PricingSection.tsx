@@ -1,15 +1,14 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { Check, CircleDollarSign, ShieldCheck, Sparkles } from "lucide-react";
 import { PlanActionButton } from "@/components/HomeActions";
 import UpgradeModal from "@/components/UpgradeModal";
+import { formatLandingCurrency, type Currency } from "@/lib/currency";
 import {
-  getBrowserDefaultCurrency,
-  setLandingCurrency,
-  type Currency,
-} from "@/lib/currency";
-import type { SubscriptionPlan } from "@/lib/subscriptions";
+  SUBSCRIPTION_PLAN_PRICES,
+  type SubscriptionPlan,
+} from "@/lib/subscriptions";
 
 const planIds: Record<string, SubscriptionPlan> = {
   Starter: "starter",
@@ -17,10 +16,15 @@ const planIds: Record<string, SubscriptionPlan> = {
   Scale: "scale",
 };
 
+type PricingSectionProps = {
+  currency: Currency;
+  onCurrencyChange: (currency: Currency) => void;
+};
+
 const plans = [
   {
     name: "Starter",
-    prices: { INR: "₹0", USD: "$0" },
+    prices: SUBSCRIPTION_PLAN_PRICES.starter,
     features: [
       "1 Connected Store",
       "Basic Daily Sales Overview",
@@ -30,7 +34,7 @@ const plans = [
   },
   {
     name: "Growth",
-    prices: { INR: "₹1,499", USD: "$19" },
+    prices: SUBSCRIPTION_PLAN_PRICES.growth,
     features: [
       "Up to 3 Stores",
       "6-in-1 Amazon Profit & Risk Diagnostics",
@@ -44,7 +48,7 @@ const plans = [
   },
   {
     name: "Scale",
-    prices: { INR: "₹3,999", USD: "$49" },
+    prices: SUBSCRIPTION_PLAN_PRICES.scale,
     features: [
       "Unlimited Stores",
       "6-in-1 Profit & Risk Diagnostics",
@@ -59,34 +63,21 @@ const plans = [
   },
 ];
 
-export default function PricingSection() {
-  const [currency, setCurrency] = useState<Currency>("INR");
-  const hasManuallySelectedCurrency = useRef(false);
+export default function PricingSection({
+  currency,
+  onCurrencyChange,
+}: PricingSectionProps) {
   const [selectedPlan, setSelectedPlan] = useState<SubscriptionPlan | null>(
     null,
   );
 
   useEffect(() => {
-    const defaultCurrency = getBrowserDefaultCurrency();
-    if (!hasManuallySelectedCurrency.current) {
-      setCurrency(defaultCurrency);
-      setLandingCurrency(defaultCurrency);
-    }
-
     const params = new URLSearchParams(window.location.search);
     const plan = params.get("checkout_plan");
     if (plan === "growth" || plan === "scale") {
-      const currencyParam = params.get("currency");
-      const requestedCurrency =
-        currencyParam === "INR" || currencyParam === "USD"
-          ? currencyParam
-          : defaultCurrency;
       const timer = window.setTimeout(() => {
         setSelectedPlan(plan);
-        setCurrency(requestedCurrency);
-        setLandingCurrency(requestedCurrency);
       }, 0);
-      window.history.replaceState(null, "", "/#pricing");
       return () => window.clearTimeout(timer);
     }
   }, []);
@@ -105,9 +96,7 @@ export default function PricingSection() {
               type="button"
               aria-pressed={currency === option}
               onClick={() => {
-                hasManuallySelectedCurrency.current = true;
-                setCurrency(option);
-                setLandingCurrency(option);
+                onCurrencyChange(option);
               }}
               className={`rounded-full px-4 py-2 text-sm font-medium transition-colors ${
                 currency === option
@@ -173,18 +162,23 @@ export default function PricingSection() {
               </div>
               <div className="mt-4 flex items-baseline gap-1">
                 <span className="text-3xl font-bold text-white">
-                  {plan.prices[currency]}
+                  {formatLandingCurrency(
+                    plan.prices[currency],
+                    currency,
+                    currency,
+                  )}
                 </span>
                 <span className="text-xs text-zinc-400">/mo</span>
               </div>
               {plan.name !== "Starter" && (
                 <p className="mt-1.5 text-xs text-emerald-400">
-                  30 days free, then {plan.prices[currency]}/month
-                </p>
-              )}
-              {plan.name === "Scale" && (
-                <p className="mt-1 text-[11px] text-zinc-500">
-                  USD $49/mo · INR ₹3,999/mo
+                  30 days free, then{" "}
+                  {formatLandingCurrency(
+                    plan.prices[currency],
+                    currency,
+                    currency,
+                  )}
+                  /month
                 </p>
               )}
               <ul className="mt-6 space-y-3 text-sm text-zinc-300">
@@ -211,7 +205,10 @@ export default function PricingSection() {
 
       <div className="mt-6 flex items-center justify-center gap-2 rounded-xl border border-zinc-800/80 bg-zinc-900/40 px-4 py-3 text-center text-xs text-zinc-400">
         <ShieldCheck aria-hidden="true" className="h-4 w-4 shrink-0 text-emerald-400" />
-        <span>Cancel anytime. No charge during your 30-day free trial.</span>
+        <span>
+          Start Read-Only · Optional 1-Click Ad Guard. Cancel anytime; no charge
+          during your 30-day free trial.
+        </span>
       </div>
       <UpgradeModal
         plan={selectedPlan}

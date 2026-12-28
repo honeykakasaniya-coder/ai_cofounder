@@ -22,8 +22,12 @@ import {
 } from "lucide-react";
 import { HomeHeaderActions } from "@/components/HomeActions";
 import DashboardPreview from "@/components/DashboardPreview";
-import LandingCurrencyAmount from "@/components/LandingCurrencyAmount";
 import PricingSection from "@/components/PricingSection";
+import {
+  formatLandingCurrency,
+  getBrowserDefaultCurrency,
+  type Currency,
+} from "@/lib/currency";
 
 const pillars = [
   {
@@ -50,7 +54,7 @@ const pillars = [
 ];
 
 const trustItems = [
-  { icon: Database, label: "Read-Only Store Sync" },
+  { icon: Database, label: "Start Read-Only · Optional 1-Click Ad Guard" },
   { icon: LockKeyhole, label: "256-Bit Bank-Grade Encryption" },
   { icon: ShieldCheck, label: "Official Amazon & Shopify API Compliant" },
   { icon: UserRoundCheck, label: "Your Data Never Trains Public AI" },
@@ -58,6 +62,9 @@ const trustItems = [
 
 export default function Home() {
   const [isDarkMode, setIsDarkMode] = useState(false);
+  const [currency, setCurrency] = useState<Currency>("INR");
+  const [monthlyRevenue, setMonthlyRevenue] = useState(30000);
+  const [monthlyAdSpend, setMonthlyAdSpend] = useState(6000);
 
   useEffect(() => {
     const darkMode = localStorage.getItem("netbrief-theme") === "dark";
@@ -65,6 +72,25 @@ export default function Home() {
     if (darkMode) {
       window.setTimeout(() => setIsDarkMode(true), 0);
     }
+
+    const currencyTimer = window.setTimeout(() => {
+      const requestedCurrency = new URLSearchParams(
+        window.location.search,
+      ).get("currency");
+      setCurrency(
+        requestedCurrency === "INR" || requestedCurrency === "USD"
+          ? requestedCurrency
+          : getBrowserDefaultCurrency(),
+      );
+      if (
+        requestedCurrency === "INR" ||
+        requestedCurrency === "USD" ||
+        new URLSearchParams(window.location.search).has("checkout_plan")
+      ) {
+        window.history.replaceState(null, "", "/#pricing");
+      }
+    }, 0);
+    return () => window.clearTimeout(currencyTimer);
   }, []);
 
   const toggleTheme = () => {
@@ -73,6 +99,10 @@ export default function Home() {
     document.documentElement.classList.toggle("dark", nextDarkMode);
     localStorage.setItem("netbrief-theme", nextDarkMode ? "dark" : "light");
   };
+
+  const estimatedAdWaste = monthlyAdSpend * 0.12;
+  const estimatedFeeLeakage = monthlyRevenue * 0.015;
+  const estimatedProfitLeakage = estimatedAdWaste + estimatedFeeLeakage;
 
   return (
     <div className="min-h-screen bg-[#F1F5F9] text-slate-800 dark:bg-[#121418] dark:text-slate-200">
@@ -145,7 +175,8 @@ export default function Home() {
               </Link>
             </div>
             <p className="mt-6 text-xs text-slate-500 dark:text-slate-500">
-              Read-only connection. Your store stays in your control.
+              Start Read-Only · Optional 1-Click Ad Guard. Your store stays in
+              your control.
             </p>
           </div>
         </section>
@@ -212,7 +243,7 @@ export default function Home() {
           </div>
         </section>
 
-        <DashboardPreview />
+        <DashboardPreview currency={currency} />
 
         <section
           id="how-it-works"
@@ -342,19 +373,19 @@ export default function Home() {
                   <div className="flex items-center justify-between gap-4 text-sm">
                     <span className="text-slate-600 dark:text-slate-400">Yesterday&apos;s Revenue</span>
                     <span className="font-medium tabular-nums text-slate-900 dark:text-slate-100">
-                      <LandingCurrencyAmount kind="yesterdayRevenue" />
+                      {formatLandingCurrency(31800, currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 text-sm">
                     <span className="text-slate-600 dark:text-slate-400">Ad Spend</span>
                     <span className="font-medium tabular-nums text-slate-900 dark:text-slate-100">
-                      <LandingCurrencyAmount kind="adSpend" />
+                      {formatLandingCurrency(4720, currency)}
                     </span>
                   </div>
                   <div className="flex items-center justify-between gap-4 border-t border-slate-200 pt-3 text-sm dark:border-white/[0.08]">
                     <span className="font-medium text-slate-800 dark:text-slate-200">True Net Profit</span>
                     <span className="font-semibold tabular-nums text-[#1E3A8A] dark:text-blue-300">
-                      <LandingCurrencyAmount kind="netProfit" />
+                      {formatLandingCurrency(18450, currency)}
                     </span>
                   </div>
                 </div>
@@ -378,7 +409,161 @@ export default function Home() {
           </div>
         </section>
 
-        <PricingSection />
+        <section
+          aria-labelledby="seller-results-heading"
+          className="mx-auto max-w-6xl px-6 pb-20 sm:pb-24"
+        >
+          <div className="mb-8 text-center">
+            <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E3A8A] dark:text-blue-400">
+              Early beta snapshot
+            </p>
+            <h2
+              id="seller-results-heading"
+              className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+            >
+              Seller results, with trust built in.
+            </h2>
+            <p className="mx-auto mt-3 max-w-2xl text-sm leading-6 text-slate-600 dark:text-slate-400">
+              Illustrative early-beta outcomes, not a guarantee. Actual results
+              vary by store, catalog, and ad strategy.
+            </p>
+          </div>
+          <div className="grid gap-4 md:grid-cols-3">
+            <article className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#1A1D24]">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Example ROAS lift scenario
+              </p>
+              <p className="mt-3 text-3xl font-bold text-emerald-600 dark:text-emerald-400">
+                +18%
+              </p>
+              <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                Across participating beta storefronts after reviewing daily
+                ad-leak recommendations.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#1A1D24]">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Wasted ad spend flagged
+              </p>
+              <p className="mt-3 text-3xl font-bold text-[#1E3A8A] dark:text-blue-300">
+                {formatLandingCurrency(420, currency)}
+              </p>
+              <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                Example monthly opportunity identified from zero-order search
+                terms.
+              </p>
+            </article>
+            <article className="rounded-2xl border border-slate-200/90 bg-white p-5 dark:border-white/[0.08] dark:bg-[#1A1D24]">
+              <p className="text-xs font-medium text-slate-500 dark:text-slate-400">
+                Stockouts prevented in scenario
+              </p>
+              <p className="mt-3 text-3xl font-bold text-amber-600 dark:text-amber-300">
+                3 SKUs
+              </p>
+              <p className="mt-2 text-xs leading-5 text-slate-600 dark:text-slate-400">
+                Amazon SP-API compliant · encrypted tokens · read-only by
+                default.
+              </p>
+            </article>
+          </div>
+        </section>
+
+        <section
+          aria-labelledby="profit-leak-heading"
+          className="mx-auto max-w-6xl px-6 pb-20 sm:pb-24"
+        >
+          <div className="grid gap-8 rounded-3xl border border-slate-200/90 bg-white p-6 dark:border-white/[0.08] dark:bg-[#1A1D24] sm:p-9 lg:grid-cols-[1fr_0.8fr] lg:items-center">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.2em] text-[#1E3A8A] dark:text-blue-400">
+                Profit leak estimator
+              </p>
+              <h2
+                id="profit-leak-heading"
+                className="mt-3 text-2xl font-bold tracking-tight text-slate-900 dark:text-white sm:text-3xl"
+              >
+                How much profit could be slipping away?
+              </h2>
+              <p className="mt-3 max-w-xl text-sm leading-6 text-slate-600 dark:text-slate-400">
+                Adjust your monthly numbers for a directional estimate of ad
+                waste and unrecovered fee leakage. This is an estimate, not a
+                forecast.
+              </p>
+              <div className="mt-7 space-y-6">
+                <label className="block">
+                  <span className="flex items-center justify-between gap-4 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Monthly Revenue
+                    <span className="tabular-nums text-[#1E3A8A] dark:text-blue-300">
+                      {formatLandingCurrency(monthlyRevenue, currency)}
+                    </span>
+                  </span>
+                  <input
+                    type="range"
+                    min="1000"
+                    max="500000"
+                    step="1000"
+                    value={monthlyRevenue}
+                    onChange={(event) =>
+                      setMonthlyRevenue(Number(event.target.value))
+                    }
+                    className="mt-3 w-full accent-[#1E3A8A] dark:accent-blue-400"
+                    aria-label="Monthly revenue"
+                  />
+                </label>
+                <label className="block">
+                  <span className="flex items-center justify-between gap-4 text-sm font-medium text-slate-700 dark:text-slate-200">
+                    Monthly Ad Spend
+                    <span className="tabular-nums text-[#1E3A8A] dark:text-blue-300">
+                      {formatLandingCurrency(monthlyAdSpend, currency)}
+                    </span>
+                  </span>
+                  <input
+                    type="range"
+                    min="0"
+                    max="100000"
+                    step="500"
+                    value={monthlyAdSpend}
+                    onChange={(event) =>
+                      setMonthlyAdSpend(Number(event.target.value))
+                    }
+                    className="mt-3 w-full accent-[#1E3A8A] dark:accent-blue-400"
+                    aria-label="Monthly ad spend"
+                  />
+                </label>
+              </div>
+            </div>
+            <div className="rounded-2xl border border-blue-900/10 bg-blue-950/[0.03] p-5 dark:border-blue-300/10 dark:bg-blue-500/[0.04] sm:p-6">
+              <p className="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">
+                Estimated monthly leakage
+              </p>
+              <p className="mt-3 text-3xl font-bold tabular-nums text-slate-900 dark:text-white">
+                {formatLandingCurrency(estimatedProfitLeakage, currency)}
+              </p>
+              <div className="mt-5 space-y-3 border-t border-slate-200 pt-4 text-sm dark:border-white/[0.08]">
+                <p className="flex justify-between gap-4 text-slate-600 dark:text-slate-400">
+                  <span>Potential ad waste (12%)</span>
+                  <span className="font-medium tabular-nums text-slate-900 dark:text-slate-200">
+                    {formatLandingCurrency(estimatedAdWaste, currency)}
+                  </span>
+                </p>
+                <p className="flex justify-between gap-4 text-slate-600 dark:text-slate-400">
+                  <span>Unrecovered fees (1.5%)</span>
+                  <span className="font-medium tabular-nums text-slate-900 dark:text-slate-200">
+                    {formatLandingCurrency(estimatedFeeLeakage, currency)}
+                  </span>
+                </p>
+              </div>
+              <Link
+                href="/signup"
+                className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1E3A8A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#172554] dark:bg-blue-600 dark:hover:bg-blue-500"
+              >
+                Start Free 30-Day Trial
+                <ArrowRight aria-hidden="true" className="h-4 w-4" />
+              </Link>
+            </div>
+          </div>
+        </section>
+
+        <PricingSection currency={currency} onCurrencyChange={setCurrency} />
       </main>
 
       <footer className="border-t border-slate-200 dark:border-white/[0.08]">

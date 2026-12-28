@@ -444,6 +444,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
               features={mockDemoFeatures}
               currency={currency}
               formatMoney={(value) => formatCurrency(value, currency)}
+              showSampleDataLabel
               products={products}
               netProfit={netProfit}
               hideDiagnostics

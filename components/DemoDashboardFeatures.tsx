@@ -13,6 +13,7 @@ import {
   TrendingDown,
 } from "lucide-react";
 import type { MockDemoFeatures } from "@/lib/mockStoreData";
+import { formatLandingCurrency } from "@/lib/currency";
 
 export type DemoActionModal =
   | "upload-sku"
@@ -36,6 +37,7 @@ type Props = {
   products?: DemoProduct[];
   netProfit?: number;
   hideDiagnostics?: boolean;
+  showSampleDataLabel?: boolean;
   onOpenModal?: (modal: DemoActionModal) => void;
   onBoostProfit?: (amount: number) => void;
   onOpenRestock?: () => void;
@@ -62,13 +64,6 @@ const wastedTerms = [
   { term: "travel mug straw", campaign: "Drinkware Prospecting", clicks: 9, spend: 44 },
 ];
 
-const defaultFormatMoney = (amount: number, currency: "USD" | "INR") =>
-  new Intl.NumberFormat(currency === "INR" ? "en-IN" : "en-US", {
-    style: "currency",
-    currency,
-    maximumFractionDigits: 0,
-  }).format(currency === "INR" ? amount * usdToInr : amount);
-
 export default function DemoDashboardFeatures({
   features,
   currency = "INR",
@@ -76,6 +71,7 @@ export default function DemoDashboardFeatures({
   products = [],
   netProfit = 18450,
   hideDiagnostics = false,
+  showSampleDataLabel = false,
   onOpenModal,
   onBoostProfit,
   onOpenRestock,
@@ -97,7 +93,8 @@ export default function DemoDashboardFeatures({
   const [rivalPrice, setRivalPrice] = useState("");
   const [notice, setNotice] = useState("");
 
-  const money = formatMoney ?? ((amount: number) => defaultFormatMoney(amount, currency));
+  const money =
+    formatMoney ?? ((amount: number) => formatLandingCurrency(amount, currency));
   const wastedAmount = negativeApplied ? 0 : 420;
   const notify = (message: string) => {
     setNotice(message);
@@ -169,11 +166,16 @@ export default function DemoDashboardFeatures({
       action: () => openAction("historical-sales", "Open the live demo to import historical sales CSV data."),
     },
     {
-      title: "Define Product COGS and Lead Times",
-      detail: "Complete landed-cost data on top movers to tighten margin and inventory-risk estimates.",
-      impact: "Protect margin",
-      button: "Define Product Costs",
-      action: () => openAction("upload-sku", "Open the live demo to define SKU COGS and lead times."),
+      title: "Recover Unclaimed FBA Reimbursements",
+      detail:
+        "Audit damaged warehouse units and unreturned refunds from the last 90 days to claim owed Amazon payouts.",
+      impact: "Cash recovery",
+      button: "Run FBA Audit",
+      action: () =>
+        openAction(
+          "data-sources",
+          "FBA reimbursement audit simulated locally. Open the live demo to review the 90-day audit.",
+        ),
     },
     {
       title: "Establish Baseline Store Metrics",
@@ -225,6 +227,30 @@ export default function DemoDashboardFeatures({
       button: "Inspect return reasons & listing defects",
       action: showReturns,
     },
+    {
+      title: "5. FBA Fee & Refund Overcharge Audit",
+      badge: "FBA reimbursements",
+      value: money(680),
+      detail: "estimated recoverable payout",
+      note: "Checks fee tiers and uncredited customer returns",
+      tone: "emerald",
+      button: "Review FBA audit",
+      action: () =>
+        openAction(
+          "data-sources",
+          "FBA fee and refund audit simulated locally in this preview.",
+        ),
+    },
+    {
+      title: "6. Buy Box & Pricing Margin Guard",
+      badge: "Pricing radar",
+      value: "2 price risks",
+      detail: "competitor drops to review",
+      note: "Flags margin erosion before Buy Box ownership is at risk",
+      tone: "amber",
+      button: "Review pricing radar",
+      action: () => setRivalModal(true),
+    },
   ] as const;
 
   const tones = {
@@ -240,13 +266,20 @@ export default function DemoDashboardFeatures({
         <div className="mb-3 flex flex-wrap items-end justify-between gap-3">
           <div>
             <h2 id="demo-diagnostics-heading" className="text-base font-semibold text-slate-900 dark:text-slate-100">6-in-1 Amazon Profit &amp; Risk Diagnostics</h2>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Preloaded sample reports · Profit, ad spend, inventory, returns, and listing health.</p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">Profit, ad spend, inventory, returns, listing health, FBA fees, and pricing signals.</p>
           </div>
-          <button type="button" onClick={() => openAction("data-sources", "Data source imports are simulated locally in the live demo.")} className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-blue-900/30 hover:text-[#1E3A8A] dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:text-blue-300">
-            <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" /> Data Sources &amp; CSV Import
-          </button>
+          <div className="flex items-center gap-2">
+            {showSampleDataLabel && (
+              <span className="rounded-full border border-amber-500/20 bg-amber-500/[0.07] px-2.5 py-1 text-[11px] font-medium text-amber-700 dark:text-amber-300">
+                Sample Data
+              </span>
+            )}
+            <button type="button" onClick={() => openAction("data-sources", "Data source imports are simulated locally in the live demo.")} className="inline-flex h-9 items-center gap-2 rounded-lg border border-slate-200 bg-white px-3 text-xs font-medium text-slate-700 transition hover:border-blue-900/30 hover:text-[#1E3A8A] dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:text-blue-300">
+              <ArrowUpRight aria-hidden="true" className="h-3.5 w-3.5" /> Data Sources &amp; CSV Import
+            </button>
+          </div>
         </div>
-        <div className="grid gap-3 md:grid-cols-2">
+        <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {diagnosticCards.map((card) => {
             const tone = tones[card.tone];
             return (
@@ -307,7 +340,7 @@ export default function DemoDashboardFeatures({
 
         <section aria-labelledby="demo-radar-heading" className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-blue-950/5 p-2 text-[#1E3A8A] dark:bg-blue-500/10 dark:text-blue-300"><Eye aria-hidden="true" className="h-4 w-4" /></div><div><h2 id="demo-radar-heading" className="text-sm font-semibold text-slate-900 dark:text-slate-100">Competitor Price &amp; Buy Box Radar</h2><p className="text-xs text-slate-500 dark:text-slate-400">{rivals.length} tracked rivals · sample monitoring results</p></div></div>
+            <div className="flex items-center gap-2.5"><div className="rounded-lg bg-blue-950/5 p-2 text-[#1E3A8A] dark:bg-blue-500/10 dark:text-blue-300"><Eye aria-hidden="true" className="h-4 w-4" /></div><div><h2 id="demo-radar-heading" className="text-sm font-semibold text-slate-900 dark:text-slate-100">Competitor Price &amp; Buy Box Radar</h2><p className="text-xs text-slate-500 dark:text-slate-400">{rivals.length} tracked rivals · pricing and Buy Box signals</p></div></div>
             <button type="button" onClick={() => setRivalModal(true)} className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-200 px-2.5 text-xs font-medium text-slate-700 hover:bg-slate-50 dark:border-white/[0.08] dark:text-slate-300 dark:hover:bg-[#242832]"><Plus aria-hidden="true" className="h-3.5 w-3.5" /> Track Custom Rival</button>
           </div>
           <div className="mt-4 space-y-2">

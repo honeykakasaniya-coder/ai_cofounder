@@ -10,39 +10,40 @@ import {
 import DemoDashboardFeatures from "@/components/DemoDashboardFeatures";
 import LandingCurrencyAmount from "@/components/LandingCurrencyAmount";
 import { mockDemoFeatures } from "@/lib/mockStoreData";
+import { formatLandingCurrency, type Currency } from "@/lib/currency";
 
-const metrics = [
-  {
-    label: "Net Profit",
-    value: <LandingCurrencyAmount kind="netProfit" />,
-    change: "+12.8%",
-    icon: CircleDollarSign,
-    positive: true,
-  },
-  {
-    label: "Ad Spend ROAS",
-    value: "3.8x",
-    change: "+0.4x",
-    icon: BarChart3,
-    positive: true,
-  },
-  {
-    label: "Refund Rate",
-    value: "2.1%",
-    change: "-0.6%",
-    icon: RotateCcw,
-    positive: true,
-  },
-  {
-    label: "Net Margin",
-    value: "24.5%",
-    change: "+2.3%",
-    icon: Wallet,
-    positive: true,
-  },
-];
+export default function DashboardPreview({ currency }: { currency: Currency }) {
+  const metrics = [
+    {
+      label: "Net Profit",
+      value: <LandingCurrencyAmount kind="netProfit" currency={currency} />,
+      change: "+12.8%",
+      icon: CircleDollarSign,
+      positive: true,
+    },
+    {
+      label: "Ad Spend ROAS",
+      value: "3.8x",
+      change: "+0.4x",
+      icon: BarChart3,
+      positive: true,
+    },
+    {
+      label: "Refund Rate",
+      value: "2.1%",
+      change: "-0.6%",
+      icon: RotateCcw,
+      positive: true,
+    },
+    {
+      label: "Net Margin",
+      value: "24.5%",
+      change: "+2.3%",
+      icon: Wallet,
+      positive: true,
+    },
+  ];
 
-export default function DashboardPreview() {
   return (
     <section
       aria-label="NetBrief dashboard preview"
@@ -61,7 +62,7 @@ export default function DashboardPreview() {
           </div>
           <div className="inline-flex items-center gap-2 rounded-full border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs text-slate-600 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300">
             <span className="h-1.5 w-1.5 rounded-full bg-[#1E3A8A] dark:bg-blue-400" />
-            Demo store · Sample data
+            Storefront: Northstar Home · Live Preview
           </div>
         </div>
 
@@ -107,7 +108,10 @@ export default function DashboardPreview() {
               <p className="mt-1.5 text-sm leading-6 text-slate-700 dark:text-slate-200">
                 Alert: SKU #04 ad spend rose 35% today with 0 conversions. Pause
                 campaign to save{" "}
-                <LandingCurrencyAmount kind="alertSavings" />.
+                <LandingCurrencyAmount
+                  kind="alertSavings"
+                  currency={currency}
+                />.
               </p>
             </div>
             <Link
@@ -120,7 +124,11 @@ export default function DashboardPreview() {
         </div>
       </div>
       <div className="mt-6">
-        <DemoDashboardFeatures features={mockDemoFeatures} />
+        <DemoDashboardFeatures
+          features={mockDemoFeatures}
+          currency={currency}
+          formatMoney={(amount) => formatLandingCurrency(amount, currency)}
+        />
       </div>
     </section>
   );

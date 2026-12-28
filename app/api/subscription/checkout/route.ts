@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { SUBSCRIPTION_PLAN_PRICES } from '@/lib/subscriptions';
 
 type Plan = 'growth' | 'scale';
 type Currency = 'INR' | 'USD';
@@ -8,8 +9,8 @@ const PLAN_DETAILS: Record<
   Plan,
   { label: string; prices: Record<Currency, number> }
 > = {
-  growth: { label: 'Growth', prices: { INR: 1499, USD: 29 } },
-  scale: { label: 'Scale', prices: { INR: 3999, USD: 69 } },
+  growth: { label: 'Growth', prices: SUBSCRIPTION_PLAN_PRICES.growth },
+  scale: { label: 'Scale', prices: SUBSCRIPTION_PLAN_PRICES.scale },
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {

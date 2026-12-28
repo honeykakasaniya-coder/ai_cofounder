@@ -4,18 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { Check, X } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import type { SubscriptionPlan } from "@/lib/subscriptions";
+import { formatLandingCurrency, type Currency } from "@/lib/currency";
+import {
+  SUBSCRIPTION_PLAN_PRICES,
+  type SubscriptionPlan,
+} from "@/lib/subscriptions";
 
-export type BillingCurrency = "INR" | "USD";
+export type BillingCurrency = Currency;
 
 const PLAN_DETAILS = {
   growth: {
     name: "Growth",
-    price: { INR: "₹1,499", USD: "$29" },
   },
   scale: {
     name: "Scale",
-    price: { INR: "₹3,999", USD: "$69" },
   },
 } as const;
 
@@ -129,7 +131,11 @@ export default function UpgradeModal({
           <div className="flex items-baseline justify-between gap-3">
             <span className="font-medium text-white">{details.name}</span>
             <span className="text-lg font-semibold text-white">
-              {details.price[currency]}
+              {formatLandingCurrency(
+                SUBSCRIPTION_PLAN_PRICES[plan][currency],
+                currency,
+                currency,
+              )}
               <span className="ml-1 text-xs font-normal text-zinc-400">
                 / month after trial
               </span>
