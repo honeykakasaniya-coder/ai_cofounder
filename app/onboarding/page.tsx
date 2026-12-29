@@ -16,6 +16,37 @@ import { readSubscriptionPlanFromUrl } from "@/lib/subscriptions";
 
 const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
 type StorePlatform = (typeof platforms)[number];
+type PlanKey = "starter" | "growth" | "scale";
+
+const planOptions: Array<{
+  id: PlanKey;
+  name: string;
+  price: string;
+  description: string;
+  trial: string;
+}> = [
+  {
+    id: "starter",
+    name: "Starter",
+    price: "₹0",
+    description: "For early operators getting their first store online.",
+    trial: "Free forever",
+  },
+  {
+    id: "growth",
+    name: "Growth",
+    price: "₹1,499",
+    description: "For growing stores that need deeper profit and risk signals.",
+    trial: "30-day free trial",
+  },
+  {
+    id: "scale",
+    name: "Scale",
+    price: "₹3,999",
+    description: "For operators managing multiple stores and larger workloads.",
+    trial: "30-day free trial",
+  },
+];
 
 type StoreForm = {
   storeName: string;
@@ -64,12 +95,64 @@ export default function OnboardingPage() {
   const [authError, setAuthError] = useState<string | null>(null);
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedPlan, setSelectedPlan] = useState<PlanKey | null>(null);
+  const [onboardingStep, setOnboardingStep] = useState<"plan" | "store">("plan");
 
-  const returnToPaidPlanCheckout = useCallback((plan: "growth" | "scale") => {
-    const params = new URLSearchParams(window.location.search);
-    const currency = params.get("currency") === "USD" ? "USD" : "INR";
-    router.replace(`/?checkout_plan=${plan}&currency=${currency}`);
-  }, [router]);
+  const saveSelectedPlan = useCallback(async (plan: PlanKey) => {
+    const supabase = createSupabaseBrowserClient();
+    const {
+      data: { user: currentUser },
+      error: authError,
+    } = await supabase.auth.getUser();
+    if (authError || !currentUser) {
+      throw new Error("Sign in again before choosing a plan.");
+    }
+
+    const trialStartedAt =
+      plan === "starter" ? null : new Date().toISOString();
+    const { error: subscriptionError } = await supabase
+      .from("user_subscriptions")
+      .upsert(
+        {
+          user_id: currentUser.id,
+          plan,
+          status: plan === "starter" ? "active" : "trialing",
+          trial_ends_at:
+            plan === "starter"
+              ? null
+              : new Date(
+                  Date.now() + 30 * 24 * 60 * 60 * 1000,
+                ).toISOString(),
+          ai_messages_limit: plan === "starter" ? 15 : -1,
+          max_stores: plan === "starter" ? 1 : plan === "growth" ? 3 : 999,
+          updated_at: new Date().toISOString(),
+        },
+        { onConflict: "user_id" },
+      );
+    if (subscriptionError) throw subscriptionError;
+
+    const { error: planColumnError } = await supabase
+      .from("user_subscriptions")
+      .update({
+        selected_plan: plan,
+        trial_started_at: trialStartedAt,
+        updated_at: new Date().toISOString(),
+      })
+      .eq("user_id", currentUser.id);
+
+    if (planColumnError) {
+      localStorage.setItem(
+        "netbrief-selected-plan",
+        JSON.stringify({
+          plan,
+          trialStartedAt,
+        }),
+      );
+    }
+
+    setSelectedPlan(plan);
+    setOnboardingStep("store");
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -90,50 +173,22 @@ export default function OnboardingPage() {
           const addStoreRequested =
             new URLSearchParams(window.location.search).get("addStore") === "1";
           const pendingPlan = readSubscriptionPlanFromUrl();
-          if (pendingPlan === "growth" || pendingPlan === "scale") {
-            returnToPaidPlanCheckout(pendingPlan);
-            return;
-          }
-          if (pendingPlan) {
-            const { error: subscriptionError } = await supabase
-              .from("user_subscriptions")
-              .upsert(
-                {
-                  user_id: currentUser.id,
-                  plan: pendingPlan,
-                  status: pendingPlan === "starter" ? "active" : "trialing",
-                  trial_ends_at:
-                    pendingPlan === "starter"
-                      ? null
-                      : new Date(
-                          Date.now() + 30 * 24 * 60 * 60 * 1000,
-                        ).toISOString(),
-                  ai_messages_limit: pendingPlan === "starter" ? 15 : -1,
-                  max_stores:
-                    pendingPlan === "starter"
-                      ? 1
-                      : pendingPlan === "growth"
-                        ? 3
-                        : 999,
-                  updated_at: new Date().toISOString(),
-                },
-                { onConflict: "user_id" },
-              );
-            if (subscriptionError) {
-              if (active) setAuthError(subscriptionError.message);
-              return;
-            }
-
-            router.push("/dashboard");
-            return;
-          }
-
           const { data: subscription, error: subscriptionError } = await supabase
             .from("user_subscriptions")
             .select("plan, max_stores")
             .eq("user_id", currentUser.id)
             .maybeSingle();
           if (subscriptionError) throw subscriptionError;
+
+          if (pendingPlan) {
+            await saveSelectedPlan(pendingPlan);
+          } else if (
+            subscription?.plan &&
+            ["starter", "growth", "scale"].includes(subscription.plan)
+          ) {
+            setSelectedPlan(subscription.plan as PlanKey);
+            setOnboardingStep("store");
+          }
 
           const planStoreLimit =
             subscription?.max_stores ??
@@ -194,7 +249,7 @@ export default function OnboardingPage() {
     return () => {
       active = false;
     };
-  }, [returnToPaidPlanCheckout, router]);
+  }, [router, saveSelectedPlan]);
 
   async function handleAuthentication(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -221,41 +276,10 @@ export default function OnboardingPage() {
       }
 
       const pendingPlan = readSubscriptionPlanFromUrl();
-      if (pendingPlan === "growth" || pendingPlan === "scale") {
-        returnToPaidPlanCheckout(pendingPlan);
-        return;
-      }
       if (pendingPlan) {
-        const { error: subscriptionError } = await supabase
-          .from("user_subscriptions")
-          .upsert(
-            {
-              user_id: result.data.user.id,
-              plan: pendingPlan,
-              status: pendingPlan === "starter" ? "active" : "trialing",
-              trial_ends_at:
-                pendingPlan === "starter"
-                  ? null
-                  : new Date(
-                      Date.now() + 30 * 24 * 60 * 60 * 1000,
-                    ).toISOString(),
-              ai_messages_limit: pendingPlan === "starter" ? 15 : -1,
-              max_stores:
-                pendingPlan === "starter"
-                  ? 1
-                  : pendingPlan === "growth"
-                    ? 3
-                    : 999,
-              updated_at: new Date().toISOString(),
-            },
-            { onConflict: "user_id" },
-          );
-        if (subscriptionError) {
-          setAuthError(subscriptionError.message);
-          return;
-        }
-
-        router.push("/dashboard");
+        await saveSelectedPlan(pendingPlan);
+        setUser(result.data.user);
+        setAuthError(null);
         return;
       }
 
@@ -268,6 +292,18 @@ export default function OnboardingPage() {
       }
 
       setUser(result.data.user);
+      const { data: existingSubscription } = await supabase
+        .from("user_subscriptions")
+        .select("plan")
+        .eq("user_id", result.data.user.id)
+        .maybeSingle();
+      if (
+        existingSubscription?.plan &&
+        ["starter", "growth", "scale"].includes(existingSubscription.plan)
+      ) {
+        setSelectedPlan(existingSubscription.plan as PlanKey);
+        setOnboardingStep("store");
+      }
       if (stores.length > 0) {
         const existingStore = stores[0];
         setHasExistingStore(true);
@@ -597,14 +633,18 @@ export default function OnboardingPage() {
             Your AI operations partner
           </div>
           <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
-            {isAddingStore
+            {user && onboardingStep === "plan"
+              ? "Choose the plan that fits."
+              : isAddingStore
               ? "Add another store."
               : user
                 ? "Connect your store."
                 : "Let’s get your store connected."}
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
-            {isAddingStore
+            {user && onboardingStep === "plan"
+              ? "Start with the right NetBrief plan, then connect your store in one more step."
+              : isAddingStore
               ? `You have ${storeCount} of ${maxStores} store connections in use.`
               : user
               ? "Give your NetBrief operator a home base. Your credentials are saved to your private Supabase store record."
@@ -717,8 +757,67 @@ export default function OnboardingPage() {
                 </button>
               </p>
             </section>
+          ) : onboardingStep === "plan" ? (
+            <section className="mt-9">
+              <div className="mb-5">
+                <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">
+                  Step 1 of 2
+                </p>
+                <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
+                  Choose Your Plan
+                </h2>
+                <p className="mt-2 text-sm leading-6 text-zinc-500">
+                  Select the plan that fits your store. You can change it later.
+                </p>
+              </div>
+              <div className="grid gap-4 sm:grid-cols-3">
+                {planOptions.map((plan) => (
+                  <button
+                    key={plan.id}
+                    type="button"
+                    onClick={() => void saveSelectedPlan(plan.id)}
+                    className="flex min-h-64 flex-col rounded-2xl border border-zinc-800 bg-[#111113] p-5 text-left transition hover:border-indigo-400/70 hover:bg-[#151518]"
+                  >
+                    <span className="text-sm font-semibold text-white">
+                      {plan.name}
+                    </span>
+                    <span className="mt-4 text-3xl font-bold tracking-tight text-white">
+                      {plan.price}
+                      <span className="text-sm font-medium text-zinc-500">
+                        /mo
+                      </span>
+                    </span>
+                    <span className="mt-3 text-xs font-medium text-indigo-300">
+                      {plan.trial}
+                    </span>
+                    <span className="mt-4 text-sm leading-6 text-zinc-400">
+                      {plan.description}
+                    </span>
+                    <span className="mt-auto pt-5 inline-flex items-center gap-2 text-sm font-semibold text-white">
+                      Choose {plan.name}
+                      <ArrowRight aria-hidden="true" className="h-4 w-4" />
+                    </span>
+                  </button>
+                ))}
+              </div>
+            </section>
           ) : (
             <>
+            {selectedPlan && (
+              <div className="mb-4 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3">
+                <div>
+                  <p className="text-xs font-medium uppercase tracking-wider text-indigo-300">
+                    Step 2 of 2
+                  </p>
+                  <p className="mt-1 text-sm font-semibold text-white">
+                    Connect Your Store
+                  </p>
+                </div>
+                <span className="rounded-full border border-indigo-400/40 bg-indigo-400/10 px-3 py-1 text-xs font-semibold text-indigo-200">
+                  {planOptions.find((plan) => plan.id === selectedPlan)?.name}
+                </span>
+              </div>
+            )}
             <section className="mt-9 rounded-2xl border border-indigo-500/30 bg-[#111113] p-6 shadow-[0_0_40px_rgba(99,102,241,0.08)] sm:p-8">
               <form
                 className="space-y-5"

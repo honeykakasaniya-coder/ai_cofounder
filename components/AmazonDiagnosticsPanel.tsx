@@ -43,6 +43,7 @@ interface AmazonDiagnosticsPanelProps {
   onApplyNegativeKeywords: () => Promise<boolean>;
   isAutoSynced?: boolean;
   lastSyncedAt?: string | null;
+  csvFallbackRequest?: number;
 }
 
 type ModuleType = 'transactions' | 'ads' | 'inventory' | 'returns' | null;
@@ -124,6 +125,7 @@ export default function AmazonDiagnosticsPanel({
   onApplyNegativeKeywords,
   isAutoSynced = false,
   lastSyncedAt = null,
+  csvFallbackRequest = 0,
 }: AmazonDiagnosticsPanelProps) {
   const [diagnostics, setDiagnostics] = useState<Record<string, DiagnosticSummary>>({});
   const [skus, setSkus] = useState<SkuRow[]>([]);
@@ -177,6 +179,13 @@ export default function AmazonDiagnosticsPanel({
     }, 0);
     return () => window.clearTimeout(timer);
   }, [loadData]);
+
+  useEffect(() => {
+    if (csvFallbackRequest > 0) {
+      setStatusMsg(null);
+      setShowUploadModal(true);
+    }
+  }, [csvFallbackRequest]);
 
   const parseSingleCsv = (file: File): Promise<Record<string, string>[]> => {
     return new Promise(async (resolve, reject) => {
@@ -399,16 +408,6 @@ export default function AmazonDiagnosticsPanel({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => {
-            setStatusMsg(null);
-            setShowUploadModal(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 rounded-xl border border-slate-300 bg-white px-4 py-2.5 text-xs font-medium text-slate-700 transition hover:bg-slate-50 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
-        >
-          <span>Data Sources & CSV Import</span>
-        </button>
       </header>
 
       {/* 4 Clean Clickable Summary Cards (No crowded inline tables) */}

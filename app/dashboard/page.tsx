@@ -155,6 +155,7 @@ export default function DashboardPage() {
   const [storeSyncError, setStoreSyncError] = useState<string | null>(null);
   const [storeSyncNotice, setStoreSyncNotice] = useState<string | null>(null);
   const [storeSyncVersion, setStoreSyncVersion] = useState(0);
+  const [csvFallbackRequest, setCsvFallbackRequest] = useState(0);
 
   // Clean collapsible drawers to eliminate clutter
   const [activePanel, setActivePanel] = useState<
@@ -346,6 +347,38 @@ export default function DashboardPage() {
       } = await supabase.auth.getSession();
       if (!session) return;
 
+      const [{ data: selectedStore }, { data: savedIntegration }] =
+        await Promise.all([
+          supabase
+            .from("stores")
+            .select("store_url")
+            .eq("id", storeId)
+            .eq("user_id", session.user.id)
+            .maybeSingle(),
+          supabase
+            .from("store_integrations")
+            .select("*")
+            .eq("user_id", session.user.id)
+            .eq("store_id", storeId)
+            .eq("platform", "amazon")
+            .maybeSingle(),
+        ]);
+
+      if (selectedStore?.store_url) {
+        await fetch("/api/integrations/amazon/preview-store", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${session.access_token}`,
+          },
+          body: JSON.stringify({
+            storeUrl: selectedStore.store_url,
+            storeId,
+          }),
+        });
+      }
+
+      if (savedIntegration?.refresh_token) {
       const res = await fetch("/api/integrations/amazon/sync", {
         method: "POST",
         headers: {
@@ -355,19 +388,23 @@ export default function DashboardPage() {
         body: JSON.stringify({ storeId }),
       });
       if (res.ok) {
-        const { data: updatedInt } = await supabase
-          .from("store_integrations")
-          .select("*")
-          .eq("user_id", session.user.id)
-          .eq("store_id", storeId)
-          .eq("platform", "amazon")
-          .maybeSingle();
-        if (updatedInt) {
-          const updatedIntegration = updatedInt as StoreIntegration;
-          setIntegration(updatedIntegration);
-          integrationRef.current = updatedIntegration;
-        }
+        setStoreSyncNotice("Amazon store data synced.");
       }
+      }
+
+      const { data: updatedInt } = await supabase
+        .from("store_integrations")
+        .select("*")
+        .eq("user_id", session.user.id)
+        .eq("store_id", storeId)
+        .eq("platform", "amazon")
+        .maybeSingle();
+      if (updatedInt) {
+        const updatedIntegration = updatedInt as StoreIntegration;
+        setIntegration(updatedIntegration);
+        integrationRef.current = updatedIntegration;
+      }
+      setStoreSyncVersion((version) => version + 1);
     } catch {
       // Fail silently in background
     } finally {
@@ -491,17 +528,10 @@ export default function DashboardPage() {
             const row = integrationRow as StoreIntegration;
             setIntegration(row);
             integrationRef.current = row;
-
-            const hasToken = Boolean(row.refresh_token);
-            const lastSyncMs = row.last_synced_at
-              ? new Date(row.last_synced_at).getTime()
-              : 0;
-            const sixHoursMs = 6 * 60 * 60 * 1000;
-            if (hasToken && Date.now() - lastSyncMs > sixHoursMs) {
-              void triggerSilentSpApiSync(connectedStore.id);
-            }
+            void triggerSilentSpApiSync(connectedStore.id);
           } else {
             setActivePanel("sync");
+            void triggerSilentSpApiSync(connectedStore.id);
           }
 
           if (!hasFetchedRef.current) {
@@ -558,6 +588,7 @@ export default function DashboardPage() {
         const row = integrationData as StoreIntegration;
         setIntegration(row);
         integrationRef.current = row;
+        void triggerSilentSpApiSync(nextStore.id);
       }
       hasFetchedRef.current = false;
       void analyzeStore(nextStore);
@@ -652,6 +683,7 @@ export default function DashboardPage() {
         `Storefront linked · ${result.marketplace} · ${result.detectedAsins.length} ASIN${result.detectedAsins.length === 1 ? "" : "s"} added`,
       );
       setStoreSyncVersion((version) => version + 1);
+      void triggerSilentSpApiSync(syncedStore.id);
       void analyzeStore(syncedStore);
     } catch (error) {
       setStoreSyncError(
@@ -1277,6 +1309,15 @@ export default function DashboardPage() {
                 >
                   1-Click Amazon Login
                 </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCsvFallbackRequest((request) => request + 1)
+                  }
+                  className="justify-self-start text-xs font-medium text-slate-500 underline-offset-4 hover:text-slate-700 hover:underline dark:text-slate-400 dark:hover:text-slate-200 lg:col-span-3"
+                >
+                  Manual CSV fallback
+                </button>
                 {(storeSyncError || storeSyncNotice || authorizationError) && (
                   <p
                     className={`text-xs lg:col-span-3 ${
@@ -1396,10 +1437,12 @@ export default function DashboardPage() {
           {/* 3. 6-in-1 Amazon Profit & Risk Diagnostics */}
           <div id="diagnostics">
             <AmazonDiagnosticsPanel
+              key={storeSyncVersion}
               storeId={String(integration?.store_id || store.id)}
               sampleMode={sampleDataActive}
               isAutoSynced={hasAutoSyncToken}
               lastSyncedAt={integration?.last_synced_at || null}
+              csvFallbackRequest={csvFallbackRequest}
               onAskAi={(promptText) => setDockPrompt(promptText)}
               onApplyNegativeKeywords={() =>
                 handleConsumeCredits(2, "Apply Negative Keywords to Amazon")

@@ -124,6 +124,8 @@ export type Database = {
           bonus_credits: number | null;
           max_stores: number;
           updated_at: string;
+          selected_plan: string | null;
+          trial_started_at: string | null;
         };
         Insert: {
           user_id: string;
@@ -135,6 +137,8 @@ export type Database = {
           bonus_credits?: number | null;
           max_stores: number;
           updated_at?: string;
+          selected_plan?: string | null;
+          trial_started_at?: string | null;
         };
         Update: Partial<{
           user_id: string;
@@ -146,6 +150,8 @@ export type Database = {
           bonus_credits: number | null;
           max_stores: number;
           updated_at: string;
+          selected_plan: string | null;
+          trial_started_at: string | null;
         }>;
         Relationships: [];
       };
