@@ -21,32 +21,45 @@ const planOptions: Array<{
   id: PlanKey;
   name: string;
   price: string;
-  description: string;
   trial: string;
+  features: string[];
 }> = [
   {
     id: "starter",
     name: "Starter",
     price: "₹0",
-    description:
-      "1 Connected Store · Basic Daily Sales Overview · 10 AI credits/day",
     trial: "Free forever",
+    features: [
+      "1 Connected Store",
+      "Basic Daily Sales Overview",
+      "10 AI credits / day",
+    ],
   },
   {
     id: "growth",
     name: "Growth",
     price: "₹1,499",
-    description:
-      "Up to 3 Stores · Full Store Profit & Margin Audit · 1-Click Negative Keyword Guard · Automated 8:00 AM Digest · 150 AI credits/day",
     trial: "30-day free trial",
+    features: [
+      "Up to 3 Connected Stores",
+      "Full Store Profit & Margin Audit",
+      "1-Click Negative Keyword Guard",
+      "Automated 8:00 AM Digest",
+      "150 AI credits / day",
+    ],
   },
   {
     id: "scale",
     name: "Scale",
     price: "₹3,999",
-    description:
-      "Unlimited Stores · Everything in Growth · 1-Click AI Action Execution · Automated Weekly P&L & GST Reports · Unlimited credits",
     trial: "30-day free trial",
+    features: [
+      "Unlimited Connected Stores",
+      "Everything in Growth",
+      "1-Click AI Action Execution",
+      "Automated Weekly P&L & GST Reports",
+      "Unlimited credits",
+    ],
   },
 ];
 
@@ -766,53 +779,77 @@ export default function OnboardingPage() {
               </p>
             </section>
           ) : onboardingStep === "plan" ? (
-            <section className="mt-9">
+            <section className="mx-auto mt-9 max-w-5xl">
               <div className="mb-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">
-                  Step 2 of 2
+                  STEP 2 OF 2
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
                   Choose Your Plan
                 </h2>
                 <p className="mt-2 text-sm leading-6 text-zinc-500">
-                  Select the plan that fits your store. You can change it later.
+                  Select the plan that fits your store to unlock your command center.
                 </p>
               </div>
-              <div className="grid gap-4 sm:grid-cols-3">
+              <div className="grid grid-cols-1 items-stretch gap-6 md:grid-cols-3">
                 {planOptions.map((plan) => (
-                  <button
+                  <article
                     key={plan.id}
-                    type="button"
-                    onClick={() => void saveSelectedPlan(plan.id)}
-                    className="flex min-h-64 flex-col rounded-2xl border border-zinc-800 bg-[#111113] p-5 text-left transition hover:border-indigo-400/70 hover:bg-[#151518]"
+                    className={`flex flex-col justify-between rounded-2xl border border-slate-700/80 bg-[#161922] p-6 text-left shadow-lg ${
+                      plan.id === "growth"
+                        ? "border-[#3B82F6] ring-1 ring-[#3B82F6]/40"
+                        : ""
+                    }`}
                   >
-                    <span className="text-sm font-semibold text-white">
-                      {plan.name}
-                    </span>
-                    {plan.id !== "starter" && (
-                      <span className="mt-2 w-fit rounded-full border border-indigo-400/30 bg-indigo-400/10 px-2 py-0.5 text-[11px] font-medium text-indigo-200">
-                        {plan.id === "growth" ? "Most Popular" : "Full Toolkit"}
-                      </span>
-                    )}
-                    <span className="mt-4 text-3xl font-bold tracking-tight text-white">
-                      {plan.price}
-                      <span className="text-sm font-medium text-zinc-500">
-                        /mo
-                      </span>
-                    </span>
-                    <span className="mt-3 text-xs font-medium text-indigo-300">
-                      {plan.trial}
-                    </span>
-                    <span className="mt-4 text-sm leading-6 text-zinc-400">
-                      {plan.description}
-                    </span>
-                    <span className="mt-auto pt-5 inline-flex items-center gap-2 text-sm font-semibold text-white">
+                    <div>
+                      <div className="flex min-h-7 items-center justify-between gap-2">
+                        <h3 className="text-lg font-bold text-white">{plan.name}</h3>
+                        {plan.id === "growth" && (
+                          <span className="rounded-full border border-blue-400/40 bg-blue-500/15 px-2.5 py-0.5 text-[11px] font-medium text-blue-200">
+                            Most Popular
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-4 flex items-baseline">
+                        <span className="text-3xl font-bold tracking-tight text-white">
+                          {plan.price}
+                        </span>
+                        <span className="ml-1 text-sm font-medium text-slate-400">
+                          /mo
+                        </span>
+                      </div>
+                      <p className="mt-2 text-xs font-medium text-indigo-300">
+                        {plan.trial}
+                      </p>
+                      <ul className="my-6 space-y-3 text-sm text-slate-300">
+                        {plan.features.map((feature) => (
+                          <li key={feature} className="flex items-start gap-2.5">
+                            <span
+                              aria-hidden="true"
+                              className="mt-0.5 font-semibold text-blue-300"
+                            >
+                              ✓
+                            </span>
+                            <span>{feature}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void saveSelectedPlan(plan.id)}
+                      className={`mt-auto w-full whitespace-nowrap rounded-xl px-4 py-3 text-sm font-semibold text-white flex items-center justify-center gap-2 transition-all ${
+                        plan.id === "starter"
+                          ? "border border-blue-400/30 bg-[#1E3A8A]/80 hover:bg-[#1E3A8A]"
+                          : "bg-[#1E3A8A] shadow-md shadow-blue-950/50 hover:bg-[#1D4ED8]"
+                      }`}
+                    >
                       {plan.id === "starter"
                         ? "Start Free"
                         : "Start 30-Day Free Trial"}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
-                    </span>
-                  </button>
+                    </button>
+                  </article>
                 ))}
               </div>
             </section>
