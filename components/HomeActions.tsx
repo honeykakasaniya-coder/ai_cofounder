@@ -4,7 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import type { SubscriptionPlan } from "@/lib/subscriptions";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import UpgradeModal, { type BillingCurrency } from "@/components/UpgradeModal";
+import type { BillingCurrency } from "@/components/UpgradeModal";
 
 export function HomeHeaderActions() {
   const router = useRouter();
@@ -36,7 +36,7 @@ export function HomeHeaderActions() {
       if (subscriptionError) throw subscriptionError;
 
       if (!subscription || subscription.plan === "none") {
-        router.push("/#pricing");
+        router.push("/onboarding");
         return;
       }
 
@@ -93,55 +93,13 @@ export function PlanActionButton({
   const router = useRouter();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [isUpgradeOpen, setIsUpgradeOpen] = useState(false);
 
   async function handleSelectPlan() {
-    if (plan !== "starter") {
-      setIsUpgradeOpen(true);
-      return;
-    }
-
     setIsSubmitting(true);
     setError(null);
 
     try {
-      const supabase = createSupabaseBrowserClient();
-      const {
-        data: { user },
-        error: authError,
-      } = await supabase.auth.getUser();
-      if (authError) throw authError;
-
-      if (!user) {
-        router.push(`/onboarding?plan=${plan}&currency=${currency}`);
-        return;
-      }
-
-      const { error: subscriptionError } = await supabase
-        .from("user_subscriptions")
-        .upsert(
-          {
-            user_id: user.id,
-            plan,
-            status: plan === "starter" ? "active" : "trialing",
-            trial_ends_at:
-              plan === "starter"
-                ? null
-                : new Date(
-                    Date.now() + 30 * 24 * 60 * 60 * 1000,
-                  ).toISOString(),
-            ai_messages_limit: plan === "starter" ? 15 : -1,
-            max_stores: plan === "starter" ? 1 : plan === "growth" ? 3 : 999,
-            updated_at: new Date().toISOString(),
-          },
-          { onConflict: "user_id" },
-        );
-      if (subscriptionError) {
-        setError(subscriptionError.message);
-        return;
-      }
-
-      router.push("/dashboard");
+      router.push(`/onboarding?plan=${plan}&currency=${currency}`);
     } catch (caughtError) {
       setError(
         caughtError instanceof Error
@@ -174,11 +132,6 @@ export function PlanActionButton({
           </p>
         )}
       </div>
-      <UpgradeModal
-        plan={isUpgradeOpen ? plan : null}
-        currency={currency}
-        onClose={() => setIsUpgradeOpen(false)}
-      />
     </>
   );
 }

@@ -12,7 +12,6 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
-import { readSubscriptionPlanFromUrl } from "@/lib/subscriptions";
 
 const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
 type StorePlatform = (typeof platforms)[number];
@@ -29,21 +28,24 @@ const planOptions: Array<{
     id: "starter",
     name: "Starter",
     price: "₹0",
-    description: "For early operators getting their first store online.",
+    description:
+      "1 Connected Store · Basic Daily Sales Overview · 10 AI credits/day",
     trial: "Free forever",
   },
   {
     id: "growth",
     name: "Growth",
     price: "₹1,499",
-    description: "For growing stores that need deeper profit and risk signals.",
+    description:
+      "Up to 3 Stores · Full Store Profit & Margin Audit · 1-Click Negative Keyword Guard · Automated 8:00 AM Digest · 150 AI credits/day",
     trial: "30-day free trial",
   },
   {
     id: "scale",
     name: "Scale",
     price: "₹3,999",
-    description: "For operators managing multiple stores and larger workloads.",
+    description:
+      "Unlimited Stores · Everything in Growth · 1-Click AI Action Execution · Automated Weekly P&L & GST Reports · Unlimited credits",
     trial: "30-day free trial",
   },
 ];
@@ -96,7 +98,7 @@ export default function OnboardingPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [selectedPlan, setSelectedPlan] = useState<PlanKey | null>(null);
-  const [onboardingStep, setOnboardingStep] = useState<"plan" | "store">("plan");
+  const [onboardingStep, setOnboardingStep] = useState<"plan" | "store">("store");
 
   const saveSelectedPlan = useCallback(async (plan: PlanKey) => {
     const supabase = createSupabaseBrowserClient();
@@ -108,51 +110,68 @@ export default function OnboardingPage() {
       throw new Error("Sign in again before choosing a plan.");
     }
 
+    const now = new Date();
     const trialStartedAt =
-      plan === "starter" ? null : new Date().toISOString();
-    const { error: subscriptionError } = await supabase
-      .from("user_subscriptions")
-      .upsert(
-        {
-          user_id: currentUser.id,
-          plan,
-          status: plan === "starter" ? "active" : "trialing",
-          trial_ends_at:
-            plan === "starter"
-              ? null
-              : new Date(
-                  Date.now() + 30 * 24 * 60 * 60 * 1000,
-                ).toISOString(),
-          ai_messages_limit: plan === "starter" ? 15 : -1,
-          max_stores: plan === "starter" ? 1 : plan === "growth" ? 3 : 999,
-          updated_at: new Date().toISOString(),
-        },
-        { onConflict: "user_id" },
-      );
-    if (subscriptionError) throw subscriptionError;
+      plan === "starter" ? null : now.toISOString();
+    const dailyCreditLimit =
+      plan === "starter" ? 10 : plan === "growth" ? 150 : 999999;
+    const trialEndsAt =
+      plan === "starter"
+        ? null
+        : new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString();
+    const localPlan = {
+      plan,
+      plan_tier: plan,
+      status: plan === "starter" ? "active" : "trialing",
+      daily_credit_limit: dailyCreditLimit,
+      credits_remaining: dailyCreditLimit,
+      trial_started_at: trialStartedAt,
+      trial_ends_at: trialEndsAt,
+      credits_reset_at: new Date(now.getTime() + 24 * 60 * 60 * 1000).toISOString(),
+    };
 
-    const { error: planColumnError } = await supabase
-      .from("user_subscriptions")
-      .update({
-        selected_plan: plan,
-        trial_started_at: trialStartedAt,
-        updated_at: new Date().toISOString(),
-      })
-      .eq("user_id", currentUser.id);
+    try {
+      const { error: subscriptionError } = await supabase
+        .from("user_subscriptions")
+        .upsert(
+          {
+            user_id: currentUser.id,
+            plan,
+            status: plan === "starter" ? "active" : "trialing",
+            trial_ends_at: trialEndsAt,
+            ai_messages_limit:
+              plan === "starter" ? 10 : plan === "growth" ? 150 : -1,
+            ai_messages_used: 0,
+            max_stores: plan === "starter" ? 1 : plan === "growth" ? 3 : 999,
+            updated_at: now.toISOString(),
+          },
+          { onConflict: "user_id" },
+        );
+      if (subscriptionError) throw subscriptionError;
 
-    if (planColumnError) {
-      localStorage.setItem(
-        "netbrief-selected-plan",
-        JSON.stringify({
-          plan,
-          trialStartedAt,
-        }),
-      );
+      await supabase
+        .from("user_subscriptions")
+        .update({
+          selected_plan: plan,
+          updated_at: now.toISOString(),
+        })
+        .eq("user_id", currentUser.id);
+
+      await supabase
+        .from("profiles")
+        .update({
+          plan_tier: plan,
+        })
+        .eq("id", currentUser.id);
+    } catch {
+      localStorage.setItem("netbrief-selected-plan", JSON.stringify(localPlan));
     }
 
+    localStorage.setItem("netbrief-active-plan", JSON.stringify(localPlan));
     setSelectedPlan(plan);
-    setOnboardingStep("store");
-  }, []);
+    setOnboardingStep("plan");
+    router.push("/dashboard");
+  }, [router]);
 
   useEffect(() => {
     let active = true;
@@ -172,7 +191,6 @@ export default function OnboardingPage() {
         if (currentUser) {
           const addStoreRequested =
             new URLSearchParams(window.location.search).get("addStore") === "1";
-          const pendingPlan = readSubscriptionPlanFromUrl();
           const { data: subscription, error: subscriptionError } = await supabase
             .from("user_subscriptions")
             .select("plan, max_stores")
@@ -180,9 +198,7 @@ export default function OnboardingPage() {
             .maybeSingle();
           if (subscriptionError) throw subscriptionError;
 
-          if (pendingPlan) {
-            await saveSelectedPlan(pendingPlan);
-          } else if (
+          if (
             subscription?.plan &&
             ["starter", "growth", "scale"].includes(subscription.plan)
           ) {
@@ -272,14 +288,6 @@ export default function OnboardingPage() {
           "Check your email for a confirmation link. Once confirmed, sign in to connect your store.",
         );
         setIsSignUp(false);
-        return;
-      }
-
-      const pendingPlan = readSubscriptionPlanFromUrl();
-      if (pendingPlan) {
-        await saveSelectedPlan(pendingPlan);
-        setUser(result.data.user);
-        setAuthError(null);
         return;
       }
 
@@ -395,7 +403,7 @@ export default function OnboardingPage() {
         if (insertError) throw insertError;
       }
 
-      router.push("/dashboard");
+      setOnboardingStep("plan");
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -594,7 +602,7 @@ export default function OnboardingPage() {
         storeUrl: storeLink.trim(),
         apiToken: "",
       });
-      router.push("/dashboard");
+      setOnboardingStep("plan");
     } catch (error) {
       setFormError(
         error instanceof Error
@@ -761,7 +769,7 @@ export default function OnboardingPage() {
             <section className="mt-9">
               <div className="mb-5">
                 <p className="text-xs font-semibold uppercase tracking-[0.18em] text-indigo-300">
-                  Step 1 of 2
+                  Step 2 of 2
                 </p>
                 <h2 className="mt-2 text-2xl font-semibold tracking-tight text-white">
                   Choose Your Plan
@@ -781,6 +789,11 @@ export default function OnboardingPage() {
                     <span className="text-sm font-semibold text-white">
                       {plan.name}
                     </span>
+                    {plan.id !== "starter" && (
+                      <span className="mt-2 w-fit rounded-full border border-indigo-400/30 bg-indigo-400/10 px-2 py-0.5 text-[11px] font-medium text-indigo-200">
+                        {plan.id === "growth" ? "Most Popular" : "Full Toolkit"}
+                      </span>
+                    )}
                     <span className="mt-4 text-3xl font-bold tracking-tight text-white">
                       {plan.price}
                       <span className="text-sm font-medium text-zinc-500">
@@ -794,7 +807,9 @@ export default function OnboardingPage() {
                       {plan.description}
                     </span>
                     <span className="mt-auto pt-5 inline-flex items-center gap-2 text-sm font-semibold text-white">
-                      Choose {plan.name}
+                      {plan.id === "starter"
+                        ? "Start Free"
+                        : "Start 30-Day Free Trial"}
                       <ArrowRight aria-hidden="true" className="h-4 w-4" />
                     </span>
                   </button>
@@ -807,7 +822,7 @@ export default function OnboardingPage() {
               <div className="mb-4 flex items-center justify-between rounded-xl border border-indigo-500/30 bg-indigo-500/10 px-4 py-3">
                 <div>
                   <p className="text-xs font-medium uppercase tracking-wider text-indigo-300">
-                    Step 2 of 2
+                    Step 1 of 2
                   </p>
                   <p className="mt-1 text-sm font-semibold text-white">
                     Connect Your Store
@@ -875,7 +890,7 @@ export default function OnboardingPage() {
                   ) : (
                     <ArrowRight aria-hidden="true" className="h-4 w-4" />
                   )}
-                  Sync Store Instantly →
+                  Save Store & Choose Plan →
                 </button>
                 <p className="text-center text-xs text-zinc-500">
                   Public product details now. Authorize read-only Seller Central access anytime.

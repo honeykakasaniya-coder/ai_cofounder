@@ -18,6 +18,7 @@ import {
   CircleHelp,
   Link2,
   LoaderCircle,
+  LockKeyhole,
   Plus,
   RefreshCw,
   Settings2,
@@ -242,6 +243,7 @@ export default function DashboardPage() {
 
   const handleConsumeCredits = useCallback(
     async (cost: number, actionName: string) => {
+      if (subscription?.plan === "scale") return true;
       const result = await consumeCredits(
         cost,
         actionName,
@@ -268,7 +270,7 @@ export default function DashboardPage() {
       );
       return true;
     },
-    [requestCreditConfirmation],
+    [requestCreditConfirmation, subscription?.plan],
   );
 
   const requestAI = useCallback(async (payload: Record<string, unknown>) => {
@@ -306,12 +308,15 @@ export default function DashboardPage() {
   }, [integration]);
 
   const analyzeStore = useCallback(
-    async (storeContext: Store) => {
+    async (storeContext: Store, chargeCredits = false) => {
       if (analyzingRef.current) return;
       analyzingRef.current = true;
       setAnalyzing(true);
       setAnalysisError(null);
       try {
+        if (chargeCredits && !(await handleConsumeCredits(3, "Deep store audit"))) {
+          return;
+        }
         const result = await requestAI({
           mode: "analyze",
           store: storeContext,
@@ -335,7 +340,7 @@ export default function DashboardPage() {
         setAnalyzing(false);
       }
     },
-    [requestAI],
+    [handleConsumeCredits, requestAI],
   );
 
   const triggerSilentSpApiSync = useCallback(async (storeId: string) => {
@@ -441,7 +446,7 @@ export default function DashboardPage() {
             .maybeSingle();
         if (subscriptionError) throw subscriptionError;
         if (!subscriptionData || subscriptionData.plan === "none") {
-          router.replace("/#pricing");
+          router.replace("/onboarding");
           return;
         }
 
@@ -604,7 +609,7 @@ export default function DashboardPage() {
     setApplyingId(suggestion.id);
     setApplyError(null);
     try {
-      if (!(await handleConsumeCredits(3, "Approve move"))) return;
+      if (!(await handleConsumeCredits(2, "Approve move"))) return;
       const result = await requestAI({ mode: "apply", store, suggestion });
       if (result?.applied !== true) throw new Error("Suggestion not applied.");
       setAppliedIds((current) => [...current, suggestion.id]);
@@ -788,8 +793,13 @@ export default function DashboardPage() {
   const isStarterPlan = subscription.plan === "starter";
   const hasGrowthFeatures =
     subscription.plan === "growth" || subscription.plan === "scale";
-  const planBadgeText = isStarterPlan
-    ? `Starter · ${subscription.ai_messages_used}/${subscription.ai_messages_limit} credits`
+  const planBadgeText =
+    subscription.plan === "scale"
+      ? "Unlimited credits"
+      : isStarterPlan
+    ? `${subscription.ai_messages_limit - subscription.ai_messages_used} / 10 credits left today`
+    : subscription.plan === "growth"
+      ? `${subscription.ai_messages_limit - subscription.ai_messages_used} / 150 credits left today`
     : subscription.status === "trialing" && trialDaysRemaining !== null
       ? `${subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Trial · ${trialDaysRemaining}d left`
       : `${subscription.plan.charAt(0).toUpperCase() + subscription.plan.slice(1)} Plan`;
@@ -1203,8 +1213,7 @@ export default function DashboardPage() {
                 <span className="font-semibold text-blue-900 dark:text-blue-200">
                   Storefront connected.
                 </span>{" "}
-                Authorize read-only Seller Central access to unlock live Orders,
-                FBA Fees &amp; True Net Profit.
+                Finish linking read-only Seller Central access to pull live orders, FBA fees, and true daily net profit.
               </p>
               <button
                 type="button"
@@ -1335,7 +1344,7 @@ export default function DashboardPage() {
 
           {/* Collapsible Panel: Unified WhatsApp & 8:00 AM Profit Digest */}
           {activePanel === "digest" && (
-            <section className="rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]">
+            <section className="relative rounded-2xl border border-slate-200/90 bg-white p-5 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]">
               <div className="mb-4 flex items-center justify-between">
                 <div>
                   <h2 className="text-sm font-semibold text-slate-900 dark:text-slate-100">
@@ -1366,6 +1375,20 @@ export default function DashboardPage() {
                     className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
                   >
                     Upgrade to Growth
+                  </button>
+                </div>
+              )}
+              {isStarterPlan && (
+                <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-background/70 px-4 text-center backdrop-blur-sm">
+                  <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-slate-700 dark:border-white/[0.12] dark:bg-[#1A1D24] dark:text-slate-200">
+                    <LockKeyhole className="h-4 w-4" />
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setUpgradePlan("growth")}
+                    className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
+                  >
+                    Unlock with 30-Day Free Trial
                   </button>
                 </div>
               )}
@@ -1434,7 +1457,7 @@ export default function DashboardPage() {
             />
           </section>
 
-          {/* 3. 6-in-1 Amazon Profit & Risk Diagnostics */}
+          {/* 3. Store Profit & Margin Audit */}
           <div id="diagnostics">
             <AmazonDiagnosticsPanel
               key={storeSyncVersion}
@@ -1443,6 +1466,8 @@ export default function DashboardPage() {
               isAutoSynced={hasAutoSyncToken}
               lastSyncedAt={integration?.last_synced_at || null}
               csvFallbackRequest={csvFallbackRequest}
+              plan={subscription.plan}
+              onUpgrade={() => setUpgradePlan("growth")}
               onAskAi={(promptText) => setDockPrompt(promptText)}
               onApplyNegativeKeywords={() =>
                 handleConsumeCredits(2, "Apply Negative Keywords to Amazon")
@@ -1469,28 +1494,28 @@ export default function DashboardPage() {
                     integrationRef.current = row;
                   }
                 }
-                void analyzeStore(store);
+                void analyzeStore(store, true);
               }}
             />
           </div>
 
-          {/* 4. Deduplicated AI Actionable Suggestions */}
+          {/* 4. Priority Profit Actions */}
           <section
             id="suggestions"
-            className="rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]"
+            className="relative rounded-2xl border border-slate-200/90 bg-white p-6 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]"
           >
             <div className="mb-4 flex items-center justify-between">
               <div>
                 <h2 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                  AI Actionable Suggestions
+                  Priority Profit Actions
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-400">
-                  Ranked by money saved and operational risk prevented.
+                  Ranked by estimated profit impact and risk reduction.
                 </p>
               </div>
               <button
                 type="button"
-                onClick={() => store && void analyzeStore(store)}
+                onClick={() => store && void analyzeStore(store, true)}
                 disabled={analyzing}
                 className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-slate-300/80 bg-[#F8FAFC] px-3 text-xs font-medium text-slate-600 hover:bg-slate-100 dark:border-white/[0.08] dark:bg-[#161920] dark:text-slate-300 dark:hover:bg-[#242832]"
               >
@@ -1555,6 +1580,20 @@ export default function DashboardPage() {
                     </div>
                   );
                 })}
+              </div>
+            )}
+            {isStarterPlan && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-background/70 px-4 text-center backdrop-blur-sm">
+                <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-slate-700 dark:border-white/[0.12] dark:bg-[#1A1D24] dark:text-slate-200">
+                  <LockKeyhole className="h-4 w-4" />
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setUpgradePlan("growth")}
+                  className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
+                >
+                  Unlock with 30-Day Free Trial
+                </button>
               </div>
             )}
           </section>

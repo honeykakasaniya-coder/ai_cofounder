@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useCallback } from 'react';
 import Papa from 'papaparse';
 import { createClient } from '@supabase/supabase-js';
+import { LockKeyhole } from 'lucide-react';
 import type {
   BleederSku,
   DiagnosticSummary,
@@ -44,6 +45,8 @@ interface AmazonDiagnosticsPanelProps {
   isAutoSynced?: boolean;
   lastSyncedAt?: string | null;
   csvFallbackRequest?: number;
+  plan?: string;
+  onUpgrade?: () => void;
 }
 
 type ModuleType = 'transactions' | 'ads' | 'inventory' | 'returns' | null;
@@ -126,6 +129,8 @@ export default function AmazonDiagnosticsPanel({
   isAutoSynced = false,
   lastSyncedAt = null,
   csvFallbackRequest = 0,
+  plan = 'growth',
+  onUpgrade,
 }: AmazonDiagnosticsPanelProps) {
   const [diagnostics, setDiagnostics] = useState<Record<string, DiagnosticSummary>>({});
   const [skus, setSkus] = useState<SkuRow[]>([]);
@@ -141,6 +146,26 @@ export default function AmazonDiagnosticsPanel({
   const [copiedKeywords, setCopiedKeywords] = useState(false);
   const [savingSku, setSavingSku] = useState<string | null>(null);
   const activeDiagnostics = sampleMode ? sampleDiagnostics : diagnostics;
+  const starterLocked = plan === 'starter';
+
+  const StarterLockOverlay = () =>
+    starterLocked ? (
+      <div className="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-xl border border-slate-200/80 bg-background/70 px-4 text-center backdrop-blur-sm dark:border-white/[0.08]">
+        <span className="mb-2 flex h-8 w-8 items-center justify-center rounded-full border border-slate-300 bg-white/80 text-slate-700 dark:border-white/[0.12] dark:bg-[#1A1D24] dark:text-slate-200">
+          <LockKeyhole className="h-4 w-4" />
+        </span>
+        <button
+          type="button"
+          onClick={(event) => {
+            event.stopPropagation();
+            onUpgrade?.();
+          }}
+          className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
+        >
+          Unlock with 30-Day Free Trial
+        </button>
+      </div>
+    ) : null;
 
   const loadData = useCallback(async () => {
     const {
@@ -385,7 +410,7 @@ export default function AmazonDiagnosticsPanel({
         <div>
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-semibold tracking-tight text-slate-900 dark:text-slate-100">
-              6-in-1 Amazon Profit & Risk Diagnostics
+              Store Profit & Margin Audit
             </h2>
             {sampleMode ? (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-blue-900/15 bg-blue-950/5 px-2.5 py-0.5 text-[11px] font-medium text-[#1E3A8A] dark:border-blue-300/20 dark:bg-blue-500/10 dark:text-blue-300">
@@ -398,7 +423,7 @@ export default function AmazonDiagnosticsPanel({
               </span>
             ) : (
               <span className="inline-flex items-center gap-1.5 rounded-full border border-amber-200 bg-amber-50 px-2.5 py-0.5 text-[11px] font-medium text-amber-800">
-                CSV Manual Mode
+                Awaiting Live Sync
               </span>
             )}
           </div>
@@ -453,6 +478,7 @@ export default function AmazonDiagnosticsPanel({
         </article>
 
         {/* Card 2 */}
+        <div className="relative">
         <article
           onClick={() => {
             setSearchQuery('');
@@ -501,15 +527,20 @@ export default function AmazonDiagnosticsPanel({
                 className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
               >
                 Apply Negative Keywords to Amazon
-                <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                  2 credits
-                </span>
+                {plan !== 'scale' && (
+                  <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                    2 credits
+                  </span>
+                )}
               </button>
             )}
           </div>
         </article>
+        <StarterLockOverlay />
+        </div>
 
         {/* Card 3 */}
+        <div className="relative">
         <article
           onClick={() => {
             setSearchQuery('');
@@ -552,8 +583,11 @@ export default function AmazonDiagnosticsPanel({
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </div>
         </article>
+        <StarterLockOverlay />
+        </div>
 
         {/* Card 4 */}
+        <div className="relative">
         <article
           onClick={() => {
             setSearchQuery('');
@@ -592,6 +626,8 @@ export default function AmazonDiagnosticsPanel({
             <span className="transition-transform group-hover:translate-x-1">→</span>
           </div>
         </article>
+        <StarterLockOverlay />
+        </div>
       </main>
 
       {/* MODAL: Data Sources & Manual CSV Upload */}
@@ -600,7 +636,7 @@ export default function AmazonDiagnosticsPanel({
           <div className="w-full max-w-lg rounded-2xl border border-slate-300/80 bg-[#F8FAFC] p-6 shadow-2xl dark:border-white/[0.08] dark:bg-[#1A1D24]">
             <div className="flex items-center justify-between border-b border-slate-200 pb-4 dark:border-white/[0.08]">
               <h3 className="text-base font-semibold text-slate-900 dark:text-slate-100">
-                Amazon Data Sources & CSV Import
+                Import Seller Central Reports
               </h3>
               <button
                 type="button"
@@ -802,9 +838,11 @@ export default function AmazonDiagnosticsPanel({
                         className="rounded-lg bg-[#1E3A8A] px-3 py-1.5 text-xs font-semibold text-white hover:bg-[#172554]"
                       >
                         Apply Negative Keywords to Amazon
-                        <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white">
-                          2 credits
-                        </span>
+                        {plan !== 'scale' && (
+                          <span className="ml-1.5 rounded-full bg-white/15 px-1.5 py-0.5 text-[10px] font-medium text-white">
+                            2 credits
+                          </span>
+                        )}
                       </button>
                     )}
                   </div>

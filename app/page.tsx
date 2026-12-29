@@ -160,7 +160,7 @@ export default function Home() {
             </p>
             <div className="mt-10 flex w-full flex-col items-center justify-center gap-3 sm:w-auto sm:flex-row">
               <Link
-                href="/signup"
+                href="/onboarding"
                 className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1E3A8A] px-6 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#172554] dark:bg-blue-600 dark:hover:bg-blue-500 sm:w-auto"
               >
                 Connect Your Store
@@ -553,7 +553,7 @@ export default function Home() {
                 </p>
               </div>
               <Link
-                href="/signup"
+                href="/onboarding"
                 className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#1E3A8A] px-5 py-3 text-sm font-semibold text-white transition-colors hover:bg-[#172554] dark:bg-blue-600 dark:hover:bg-blue-500"
               >
                 Start Free 30-Day Trial
