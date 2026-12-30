@@ -708,7 +708,7 @@ export default function AmazonDiagnosticsPanel({
                   {activeDrawer === 'returns' && 'Returns & Listing Health Shield'}
                 </h2>
                 <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
-                  Detailed SKU diagnostics • Click any item to have your NetBrief assistant generate a fix
+                  Detailed SKU diagnostics • Click any item to have your Margin.os assistant generate a fix
                   </p>
               </div>
               <button

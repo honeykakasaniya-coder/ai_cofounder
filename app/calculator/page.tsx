@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { useState } from "react";
+import BrandLogo from "@/components/BrandLogo";
 
 const costFields = [
   { key: "productCosts", label: "Product costs (COGS)" },
@@ -52,11 +53,8 @@ export default function ProfitMarginCalculatorPage() {
   return (
     <main className="min-h-screen bg-[#09090B] px-6 py-12 text-zinc-300 sm:py-20">
       <div className="mx-auto max-w-3xl">
-        <Link
-          href="/"
-          className="text-sm font-medium text-zinc-400 transition-colors hover:text-white"
-        >
-          ← NetBrief
+        <Link href="/" className="inline-flex text-zinc-400 transition-colors hover:text-white">
+          <BrandLogo className="text-sm" />
         </Link>
 
         <header className="mt-10">

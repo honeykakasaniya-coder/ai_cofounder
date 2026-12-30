@@ -16,6 +16,7 @@ import {
   Wallet,
 } from "lucide-react";
 import AmazonDiagnosticsPanel from "@/components/AmazonDiagnosticsPanel";
+import BrandLogo from "@/components/BrandLogo";
 import SalesProfitChart, {
   type DailyMetricPoint,
 } from "@/components/SalesProfitChart";
@@ -124,7 +125,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
   const [negativeKeywordsApplied, setNegativeKeywordsApplied] = useState(false);
 
   useEffect(() => {
-    const darkMode = localStorage.getItem("netbrief-theme") === "dark";
+    const darkMode = localStorage.getItem("margin-os-theme") === "dark";
     document.documentElement.classList.toggle("dark", darkMode);
     if (darkMode) {
       window.setTimeout(() => setIsDarkMode(true), 0);
@@ -135,7 +136,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
     const nextDarkMode = !isDarkMode;
     setIsDarkMode(nextDarkMode);
     document.documentElement.classList.toggle("dark", nextDarkMode);
-    localStorage.setItem("netbrief-theme", nextDarkMode ? "dark" : "light");
+    localStorage.setItem("margin-os-theme", nextDarkMode ? "dark" : "light");
   };
 
   const applyDemoNegativeKeywords = async () => {
@@ -310,7 +311,7 @@ export default function DemoDashboard({ storeData }: { storeData: StoreData }) {
       <header className="sticky top-0 z-40 h-16 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#161920]/90">
         <div className="mx-auto flex h-full max-w-6xl items-center justify-between gap-3 px-6">
           <div className="flex min-w-0 items-center gap-2.5">
-            <Link href="/" className="shrink-0 text-base font-bold tracking-tight text-slate-900 dark:text-slate-100">NetBrief</Link>
+            <Link href="/" className="shrink-0"><BrandLogo className="text-base" /></Link>
             <span aria-hidden="true" className="text-slate-300 dark:text-slate-600">/</span>
             <span className="hidden max-w-48 truncate rounded-full border border-slate-200 bg-slate-50 px-2.5 py-1 text-[11px] font-medium text-slate-700 dark:border-white/[0.08] dark:bg-[#1A1D24] dark:text-slate-300 sm:inline">{storeName}</span>
             <span className="hidden rounded-full border border-blue-900/15 bg-blue-950/5 px-2.5 py-1 text-[10px] font-medium text-[#1E3A8A] dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-300 sm:inline-flex">Interactive Demo</span>

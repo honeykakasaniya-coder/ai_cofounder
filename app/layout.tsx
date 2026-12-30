@@ -16,7 +16,7 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "NetBrief | AI Store Operations",
+  title: "Margin.os | AI Store Operations",
   description:
     "Your AI-powered brief for ecommerce sales, marketing, and store operations.",
 };

@@ -33,6 +33,7 @@ import {
   type StorePlatform,
 } from "@/lib/supabase/client";
 import AmazonDiagnosticsPanel from "@/components/AmazonDiagnosticsPanel";
+import BrandLogo from "@/components/BrandLogo";
 import FloatingCofounderDock from "@/components/FloatingCofounderDock";
 import CogsManager, {
   type CogsFinancials,
@@ -187,7 +188,7 @@ export default function DashboardPage() {
   >(null);
 
   useEffect(() => {
-    const darkMode = localStorage.getItem("netbrief-theme") === "dark";
+    const darkMode = localStorage.getItem("margin-os-theme") === "dark";
     document.documentElement.classList.toggle("dark", darkMode);
     if (darkMode) {
       window.setTimeout(() => setIsDarkMode(true), 0);
@@ -198,7 +199,7 @@ export default function DashboardPage() {
     const nextDarkMode = !isDarkMode;
     setIsDarkMode(nextDarkMode);
     document.documentElement.classList.toggle("dark", nextDarkMode);
-    localStorage.setItem("netbrief-theme", nextDarkMode ? "dark" : "light");
+    localStorage.setItem("margin-os-theme", nextDarkMode ? "dark" : "light");
   };
 
   const demoMode = store?.platform === "Demo Store";
@@ -1064,12 +1065,7 @@ export default function DashboardPage() {
         <header className="sticky top-0 z-10 border-b border-slate-200 bg-white/90 backdrop-blur-md dark:border-white/[0.08] dark:bg-[#161920]/90">
           <div className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-4 px-6">
             <div className="flex min-w-0 items-center gap-3 whitespace-nowrap">
-              <Link
-                href="/"
-                className="text-base font-bold tracking-tight text-slate-900 dark:text-slate-100"
-              >
-                NetBrief
-              </Link>
+              <Link href="/" className="shrink-0"><BrandLogo className="text-base" /></Link>
               <span className="text-slate-300 dark:text-slate-600">/</span>
               <div className="relative">
                 <button

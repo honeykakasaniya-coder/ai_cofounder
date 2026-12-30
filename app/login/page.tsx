@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function LoginPage() {
   const router = useRouter();
@@ -35,12 +36,7 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#F1F5F9] px-6 py-12 text-slate-800 dark:bg-[#121418] dark:text-slate-200">
       <section className="w-full max-w-md rounded-2xl border border-slate-200/90 bg-white p-7 shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24] sm:p-9">
-        <Link
-          href="/"
-          className="text-sm font-bold tracking-tight text-slate-900 dark:text-white"
-        >
-          NetBrief
-        </Link>
+        <Link href="/" className="inline-flex"><BrandLogo className="text-sm" /></Link>
         <h1 className="mt-7 text-2xl font-bold tracking-tight text-slate-900 dark:text-white">
           Welcome back
         </h1>
@@ -89,7 +85,7 @@ export default function LoginPage() {
         </form>
 
         <p className="mt-5 text-center text-sm text-slate-500 dark:text-slate-400">
-          New to NetBrief?{" "}
+          New to Margin.os?{" "}
           <Link
             href="/onboarding"
             className="font-medium text-[#1E3A8A] hover:underline dark:text-blue-300"

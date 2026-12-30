@@ -3,9 +3,9 @@ import Link from "next/link";
 import InfoPageLayout from "@/components/InfoPageLayout";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | NetBrief",
+  title: "Privacy Policy | Margin.os",
   description:
-    "Learn how NetBrief collects, protects, and handles account and store data.",
+    "Learn how Margin.os collects, protects, and handles account and store data.",
 };
 
 const sectionClass =
@@ -17,14 +17,14 @@ export default function PrivacyPage() {
   return (
     <InfoPageLayout
       title="Privacy Policy"
-      eyebrow="NetBrief · Privacy"
+      eyebrow="Margin.os · Privacy"
       lastUpdated="December 2026"
     >
       <section className={sectionClass}>
         <h2 className={headingClass}>Information We Collect</h2>
         <p className={paragraphClass}>
           We collect account details such as your email address and name through
-          Supabase Auth. When you connect a store, NetBrief syncs store metrics
+          Supabase Auth. When you connect a store, Margin.os syncs store metrics
           through read-only APIs, including sales, fees, ad spend, inventory,
           and SKU cost of goods (COGS). If you choose to receive daily profit
           digests on WhatsApp, we also collect your WhatsApp number.
@@ -34,9 +34,9 @@ export default function PrivacyPage() {
       <section className={sectionClass}>
         <h2 className={headingClass}>Amazon SP-API &amp; Store Data Protection</h2>
         <p className={paragraphClass}>
-          NetBrief uses 100% read-only access to connected marketplace data. We
+          Margin.os uses 100% read-only access to connected marketplace data. We
           never modify product listings, pricing, or advertising campaigns.
-          NetBrief never sells seller data or shares it with third parties or
+          Margin.os never sells seller data or shares it with third parties or
           competitors for their own use. Our infrastructure providers process
           data only as needed to operate the service. Store metrics and access
           tokens are encrypted at rest and in transit.
@@ -46,7 +46,7 @@ export default function PrivacyPage() {
       <section className={sectionClass}>
         <h2 className={headingClass}>Third-Party Infrastructure</h2>
         <p className={paragraphClass}>
-          NetBrief is securely hosted using Supabase and Vercel. These
+          Margin.os is securely hosted using Supabase and Vercel. These
           infrastructure providers process data as needed to host and operate
           the service. WhatsApp digests are sent strictly to numbers that users
           have opted in to provide.
@@ -60,10 +60,10 @@ export default function PrivacyPage() {
           permanent deletion of all account and store data at any time by
           contacting{" "}
           <Link
-            href="mailto:support@netbrief.in"
+            href="mailto:support@margin.os"
             className="text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
           >
-            support@netbrief.in
+            support@margin.os
           </Link>
           .
         </p>
@@ -72,14 +72,14 @@ export default function PrivacyPage() {
       <section className={sectionClass}>
         <h2 className={headingClass}>Compliance &amp; Contact</h2>
         <p className={paragraphClass}>
-          NetBrief is committed to complying with India&apos;s Digital Personal
+          Margin.os is committed to complying with India&apos;s Digital Personal
           Data Protection (DPDP) Act and following standard global SaaS privacy
           practices. For privacy questions or requests, email{" "}
           <Link
-            href="mailto:support@netbrief.in"
+            href="mailto:support@margin.os"
             className="text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
           >
-            support@netbrief.in
+            support@margin.os
           </Link>
           .
         </p>

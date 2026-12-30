@@ -21,6 +21,7 @@ import {
   Sun,
 } from "lucide-react";
 import { HomeHeaderActions } from "@/components/HomeActions";
+import BrandLogo from "@/components/BrandLogo";
 import DashboardPreview from "@/components/DashboardPreview";
 import PricingSection from "@/components/PricingSection";
 import {
@@ -46,7 +47,7 @@ const pillars = [
   },
   {
     icon: Send,
-    title: "A NetBrief Assistant That Listens",
+    title: "A Margin.os Assistant That Listens",
     description:
       "Talk through your priorities by chat or voice and get focused support for the day-to-day work of growing.",
     number: "03",
@@ -67,7 +68,7 @@ export default function Home() {
   const [monthlyAdSpend, setMonthlyAdSpend] = useState(6000);
 
   useEffect(() => {
-    const darkMode = localStorage.getItem("netbrief-theme") === "dark";
+    const darkMode = localStorage.getItem("margin-os-theme") === "dark";
     document.documentElement.classList.toggle("dark", darkMode);
     if (darkMode) {
       window.setTimeout(() => setIsDarkMode(true), 0);
@@ -97,7 +98,7 @@ export default function Home() {
     const nextDarkMode = !isDarkMode;
     setIsDarkMode(nextDarkMode);
     document.documentElement.classList.toggle("dark", nextDarkMode);
-    localStorage.setItem("netbrief-theme", nextDarkMode ? "dark" : "light");
+    localStorage.setItem("margin-os-theme", nextDarkMode ? "dark" : "light");
   };
 
   const estimatedAdWaste = monthlyAdSpend * 0.12;
@@ -113,10 +114,9 @@ export default function Home() {
         >
           <Link
             href="/"
-            className="text-lg font-bold tracking-tight text-slate-900 dark:text-white"
-            aria-label="NetBrief home"
+            aria-label="Margin.os home"
           >
-            NetBrief
+            <BrandLogo className="text-lg" />
           </Link>
           <div className="flex items-center gap-3">
             <a
@@ -355,7 +355,7 @@ export default function Home() {
                 <MessageCircle aria-hidden="true" className="h-5 w-5" />
               </div>
               <div>
-                <p className="text-sm font-semibold text-slate-900 dark:text-white">NetBrief</p>
+                <p className="text-sm font-semibold text-slate-900 dark:text-white">Margin.os</p>
                 <p className="mt-0.5 text-xs text-slate-500 dark:text-slate-500">Daily store update</p>
               </div>
               <span className="ml-auto rounded-full border border-blue-900/15 bg-blue-950/5 px-2.5 py-1 text-[10px] font-medium text-[#1E3A8A] dark:border-blue-400/20 dark:bg-blue-500/10 dark:text-blue-300">
@@ -366,7 +366,7 @@ export default function Home() {
               <div className="rounded-2xl rounded-tl-sm border border-slate-200 bg-slate-50 p-4 dark:border-white/[0.08] dark:bg-[#161920] sm:p-5">
                 <p className="text-xs font-semibold text-slate-700 dark:text-slate-200">
                   8:00 AM <span className="text-slate-500">•</span>{" "}
-                  NetBrief Daily Digest
+                  Margin.os Daily Digest
                 </p>
                 <p className="mt-1 text-[11px] text-slate-500">Yesterday at a glance</p>
                 <div className="mt-4 space-y-3">
@@ -568,7 +568,7 @@ export default function Home() {
 
       <footer className="border-t border-slate-200 dark:border-white/[0.08]">
         <div className="mx-auto flex max-w-6xl flex-col gap-2 px-6 py-7 text-xs text-slate-500 sm:flex-row sm:items-center sm:justify-between dark:text-slate-500">
-          <span>© 2026 NetBrief. All rights reserved.</span>
+          <span>© 2026 Margin.os. All rights reserved.</span>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
             <Link
               href="/calculator"

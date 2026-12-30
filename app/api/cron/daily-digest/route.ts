@@ -234,7 +234,7 @@ export async function GET(request: Request) {
           : "• No low-stock warnings";
 
       const message = [
-        "🌅 *NetBrief Morning Digest*",
+        "🌅 *Margin.os Morning Digest*",
         `• *Yesterday's Net Profit:* ${
           netProfit === null
             ? "Not available (no dated sales data)"
@@ -354,7 +354,7 @@ export async function POST(request: Request) {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
-        text: `NetBrief test alert for ${body.storeName.trim()}. Your Slack connection is working.`,
+        text: `Margin.os test alert for ${body.storeName.trim()}. Your Slack connection is working.`,
       }),
       redirect: "error",
     });

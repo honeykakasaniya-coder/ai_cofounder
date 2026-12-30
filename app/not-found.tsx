@@ -1,16 +1,11 @@
 import Link from "next/link";
+import BrandLogo from "@/components/BrandLogo";
 
 export default function NotFound() {
   return (
     <main className="flex min-h-screen items-center justify-center bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-zinc-800/40 via-[#09090B] to-[#09090B] px-6 text-center text-zinc-300">
       <div className="max-w-lg">
-        <Link
-          href="/"
-          className="text-lg font-bold tracking-tight text-white"
-          aria-label="NetBrief home"
-        >
-          NetBrief
-        </Link>
+        <Link href="/" aria-label="Margin.os home"><BrandLogo className="text-lg" /></Link>
         <p className="mt-12 text-sm font-semibold uppercase tracking-[0.2em] text-emerald-400">
           404 · Page not found
         </p>
@@ -24,7 +19,7 @@ export default function NotFound() {
           href="/"
           className="mt-8 inline-flex items-center justify-center rounded-full bg-emerald-400 px-5 py-3 text-sm font-semibold text-zinc-950 transition-colors hover:bg-emerald-300"
         >
-          Back to NetBrief
+          Back to Margin.os
         </Link>
       </div>
     </main>

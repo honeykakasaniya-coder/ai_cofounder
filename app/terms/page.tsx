@@ -3,9 +3,9 @@ import Link from "next/link";
 import InfoPageLayout from "@/components/InfoPageLayout";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | NetBrief",
+  title: "Terms of Service | Margin.os",
   description:
-    "Review the terms for using NetBrief's e-commerce profit analytics and briefing platform.",
+    "Review the terms for using Margin.os's e-commerce profit analytics and briefing platform.",
 };
 
 const sectionClass =
@@ -17,13 +17,13 @@ export default function TermsPage() {
   return (
     <InfoPageLayout
       title="Terms of Service"
-      eyebrow="NetBrief · Terms"
+      eyebrow="Margin.os · Terms"
       lastUpdated="December 2026"
     >
       <section className={sectionClass}>
         <h2 className={headingClass}>Service Description</h2>
         <p className={paragraphClass}>
-          NetBrief is an AI-powered profit analytics, risk-monitoring, and
+          Margin.os is an AI-powered profit analytics, risk-monitoring, and
           daily briefing platform for e-commerce and Amazon sellers — your
           “One-Desk Operator.” The service brings store signals and
           decision-support insights together in one place.
@@ -34,7 +34,7 @@ export default function TermsPage() {
         <h2 className={headingClass}>Account &amp; Store Authorization</h2>
         <p className={paragraphClass}>
           You confirm that you own, or are authorized to act for, every seller
-          account and store you connect to NetBrief. You are responsible for
+          account and store you connect to Margin.os. You are responsible for
           keeping your account credentials secure and for ensuring that your
           use of connected accounts complies with the applicable marketplace
           terms.
@@ -46,7 +46,7 @@ export default function TermsPage() {
         <p className={paragraphClass}>
           Profit calculations, GST and tax estimates, risk signals, and AI
           recommendations are decision-support tools based on the COGS you
-          provide and marketplace data that syncs to NetBrief. They are not
+          provide and marketplace data that syncs to Margin.os. They are not
           certified accounting, tax, financial, or legal advice. Verify
           important figures and consult a qualified professional before making
           financial, tax, or legal decisions.
@@ -69,9 +69,9 @@ export default function TermsPage() {
           Limitation of Liability &amp; Governing Law
         </h2>
         <p className={paragraphClass}>
-          To the extent permitted by applicable law, NetBrief&apos;s total
+          To the extent permitted by applicable law, Margin.os&apos;s total
           liability arising from or related to the service is limited to the
-          fees you paid to NetBrief during the three months immediately before
+          fees you paid to Margin.os during the three months immediately before
           the event giving rise to the claim. Nothing in these terms limits
           liability that cannot lawfully be limited. These terms are governed
           by the laws of India, and courts in Gujarat, India have jurisdiction,
@@ -80,10 +80,10 @@ export default function TermsPage() {
         <p className={paragraphClass}>
           Questions about these terms? Contact{" "}
           <Link
-            href="mailto:support@netbrief.in"
+            href="mailto:support@margin.os"
             className="text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
           >
-            support@netbrief.in
+            support@margin.os
           </Link>
           .
         </p>

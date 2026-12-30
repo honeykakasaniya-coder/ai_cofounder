@@ -12,6 +12,7 @@ import {
   Sparkles,
 } from "lucide-react";
 import { createSupabaseBrowserClient } from "@/lib/supabase/client";
+import BrandLogo from "@/components/BrandLogo";
 
 const platforms = ["Shopify", "WooCommerce", "Amazon", "Demo Store"] as const;
 type StorePlatform = (typeof platforms)[number];
@@ -177,10 +178,10 @@ export default function OnboardingPage() {
         })
         .eq("id", currentUser.id);
     } catch {
-      localStorage.setItem("netbrief-selected-plan", JSON.stringify(localPlan));
+      localStorage.setItem("margin-os-selected-plan", JSON.stringify(localPlan));
     }
 
-    localStorage.setItem("netbrief-active-plan", JSON.stringify(localPlan));
+    localStorage.setItem("margin-os-active-plan", JSON.stringify(localPlan));
     setSelectedPlan(plan);
     setOnboardingStep("plan");
     router.push("/dashboard");
@@ -634,9 +635,7 @@ export default function OnboardingPage() {
           aria-label="Main navigation"
           className="mx-auto flex h-16 max-w-6xl items-center justify-between px-6"
         >
-          <Link href="/" className="text-lg font-bold tracking-tight text-white">
-            NetBrief
-          </Link>
+          <Link href="/" className="shrink-0"><BrandLogo className="text-lg" /></Link>
           <Link
             href="/"
             className="inline-flex items-center gap-2 text-sm font-medium text-zinc-400 transition-colors hover:text-white"
@@ -664,11 +663,11 @@ export default function OnboardingPage() {
           </h1>
           <p className="mt-4 max-w-xl text-sm leading-6 text-zinc-400 sm:text-base">
             {user && onboardingStep === "plan"
-              ? "Start with the right NetBrief plan, then connect your store in one more step."
+              ? "Start with the right Margin.os plan, then connect your store in one more step."
               : isAddingStore
               ? `You have ${storeCount} of ${maxStores} store connections in use.`
               : user
-              ? "Give your NetBrief operator a home base. Your credentials are saved to your private Supabase store record."
+              ? "Give your Margin.os operator a home base. Your credentials are saved to your private Supabase store record."
               : "Create an account or sign in, then connect a store to bring sales, marketing, and operations into one command center."}
           </p>
 
@@ -764,7 +763,7 @@ export default function OnboardingPage() {
               </form>
 
               <p className="mt-6 text-center text-sm text-zinc-500">
-                {isSignUp ? "Already have an account?" : "New to NetBrief?"}{" "}
+                {isSignUp ? "Already have an account?" : "New to Margin.os?"}{" "}
                 <button
                   type="button"
                   onClick={() => {

@@ -18,13 +18,13 @@ export default function ContactForm() {
     const email = String(formData.get("email") ?? "").trim();
     const topic = String(formData.get("topic") ?? "").trim();
     const message = String(formData.get("message") ?? "").trim();
-    const subject = `NetBrief support: ${topic}`;
+    const subject = `Margin.os support: ${topic}`;
     const body = [`Name: ${name}`, `Email: ${email}`, `Topic: ${topic}`, "", message].join(
       "\n",
     );
 
     setEmailDraft(
-      `mailto:support@netbrief.in?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
+      `mailto:support@margin.os?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`,
     );
   }
 

@@ -46,7 +46,7 @@ export default function DashboardPreview({ currency }: { currency: Currency }) {
 
   return (
     <section
-      aria-label="NetBrief dashboard preview"
+      aria-label="Margin.os dashboard preview"
       className="mx-auto max-w-5xl px-6 pb-24 sm:pb-28"
     >
       <div className="overflow-hidden rounded-3xl border border-slate-200/90 bg-white shadow-xs dark:border-white/[0.08] dark:bg-[#1A1D24]">

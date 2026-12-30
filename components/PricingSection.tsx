@@ -125,7 +125,7 @@ export default function PricingSection({
         </span>
         <p className="text-sm font-medium leading-6 text-zinc-200 sm:text-base">
           One prevented stockout or paused bleeder ad pays for an entire year of{" "}
-          <span className="font-semibold text-emerald-300">NetBrief.</span>
+          <span className="font-semibold text-emerald-300">Margin.os.</span>
         </p>
       </div>
 

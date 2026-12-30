@@ -11,9 +11,9 @@ import ContactForm from "@/components/ContactForm";
 import InfoPageLayout from "@/components/InfoPageLayout";
 
 export const metadata: Metadata = {
-  title: "Contact & Support | NetBrief",
+  title: "Contact & Support | Margin.os",
   description:
-    "Get help connecting your store, managing billing, or using NetBrief.",
+    "Get help connecting your store, managing billing, or using Margin.os.",
 };
 
 const cardClass =
@@ -22,11 +22,11 @@ const iconClass =
   "flex h-10 w-10 items-center justify-center rounded-xl border border-emerald-500/20 bg-emerald-500/10 text-emerald-300";
 
 const whatsappHref =
-  "https://wa.me/?text=Hi%20NetBrief%2C%20I%20need%20help%20with%20onboarding%20or%20billing.";
+  "https://wa.me/?text=Hi%20Margin.os%2C%20I%20need%20help%20with%20onboarding%20or%20billing.";
 
 export default function ContactPage() {
   return (
-    <InfoPageLayout title="Contact & Support" eyebrow="NetBrief · Support">
+    <InfoPageLayout title="Contact & Support" eyebrow="Margin.os · Support">
       <div className="grid gap-4 md:grid-cols-2">
         <section className={cardClass}>
           <div className={iconClass}>
@@ -38,9 +38,9 @@ export default function ContactPage() {
           </p>
           <Link
             className="mt-4 inline-flex items-center gap-2 text-sm font-semibold text-emerald-300 hover:text-emerald-200"
-            href="mailto:support@netbrief.in"
+            href="mailto:support@margin.os"
           >
-            support@netbrief.in
+            support@margin.os
             <ArrowUpRight aria-hidden="true" className="h-4 w-4" />
           </Link>
         </section>
@@ -80,7 +80,7 @@ export default function ContactPage() {
               How does read-only store sync work?
             </summary>
             <p className="mt-3 text-sm leading-6 text-zinc-400">
-              NetBrief reads the marketplace metrics needed for your analytics.
+              Margin.os reads the marketplace metrics needed for your analytics.
               It does not change listings, pricing, or ad campaigns, and you
               can disconnect your store whenever you like.
             </p>
@@ -94,9 +94,9 @@ export default function ContactPage() {
               plan or get help with billing, email{" "}
               <Link
                 className="text-emerald-300 underline decoration-emerald-500/40 underline-offset-4 hover:text-emerald-200"
-                href="mailto:support@netbrief.in"
+                href="mailto:support@margin.os"
               >
-                support@netbrief.in
+                support@margin.os
               </Link>{" "}
               from the email on your account.
             </p>
@@ -106,7 +106,7 @@ export default function ContactPage() {
               How do I delete my store data?
             </summary>
             <p className="mt-3 text-sm leading-6 text-zinc-400">
-              Disconnect your store from NetBrief, then email support to request
+              Disconnect your store from Margin.os, then email support to request
               permanent deletion of your account and associated store data.
             </p>
           </details>
@@ -130,9 +130,9 @@ export default function ContactPage() {
             For privacy or data deletion requests, email{" "}
             <Link
               className="text-emerald-300 hover:text-emerald-200"
-              href="mailto:support@netbrief.in"
+              href="mailto:support@margin.os"
             >
-              support@netbrief.in
+              support@margin.os
             </Link>
             .
           </p>

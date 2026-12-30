@@ -1,4 +1,4 @@
-# NetBrief
+# Margin.os
 
 An AI-powered command center for ecommerce store operations.
 

@@ -27,7 +27,7 @@ const marketplaces: Record<string, string> = {
 };
 
 const userAgent =
-  "Mozilla/5.0 (compatible; NetBriefStorePreview/1.0; +https://netbrief.app)";
+  "Mozilla/5.0 (compatible; MarginOSStorePreview/1.0; +https://margin.os)";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
